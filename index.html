@@ -109,6 +109,7 @@ button,input,select{font:inherit;color:inherit}
 .nm span{font-size:12px;color:var(--ink2)}
 .tag{font-size:10.5px;font-weight:800;letter-spacing:.04em;background:var(--ink);color:var(--panel);border-radius:1px;padding:1px 5px;margin-right:6px;white-space:nowrap}
 .tag.warn{background:#ffd21f;color:#17181c}
+.tag.hot{background:#1a7f45;color:#fff}
 .num{text-align:right;font-variant-numeric:tabular-nums;display:flex;flex-direction:column;gap:1px}
 .num b{font-weight:700}.num span{font-size:12px}
 .pill{justify-self:end;display:inline-flex;align-items:center;gap:6px;border:2px solid var(--edge);background:var(--field);border-radius:2px;padding:1px 8px;font-size:12px;font-weight:700;white-space:nowrap}
@@ -541,7 +542,7 @@ function bucketColor(key) { const b = BUCKETS.find((x) => x.key === key); return
 const tiered = (slug) => !!(KSBMarket.crateStats()[(catalog[slug] || {}).c] || {}).common;
 function rowFor(v) {
   const h = v.h, c = v.c;
-  const sub = el("span", null, c && c.c ? el("i", { class: "tag", style: "font-style:normal", text: c.c }) : null, h.ok === false ? el("i", { class: "tag warn", style: "font-style:normal", text: h.slug ? "CONFIRM NAME" : "UNNAMED" }) : null, v.trash ? el("i", { class: "tag", style: "font-style:normal", text: tiered(h.slug) ? "TRASH" : "TRASH?" }) : null, "×" + h.qty + (v.p != null && h.qty > 1 ? " · " + kfmt(v.val) + " total" : ""));
+  const sub = el("span", null, c && c.c ? el("i", { class: "tag", style: "font-style:normal", text: c.c }) : null, h.ok === false ? el("i", { class: "tag warn", style: "font-style:normal", text: h.slug ? "CONFIRM NAME" : "UNNAMED" }) : null, v.trash ? el("i", { class: "tag", style: "font-style:normal", text: tiered(h.slug) ? "TRASH" : "TRASH?" }) : null, (() => { const r = recentSales(v.pr); return r && Math.abs(r.gap) >= 0.05 ? el("i", { class: "tag " + (r.gap > 0 ? "hot" : "warn"), style: "font-style:normal", title: "The middle of the last " + r.n + " sales is " + kfmt(r.sold), text: "SELLING " + pct(r.gap) }) : null; })(), "×" + h.qty + (v.p != null && h.qty > 1 ? " · " + kfmt(v.val) + " total" : ""));
   return el("button", { class: "row", "data-id": h.id, onclick: () => { sel = h.id; render(); if (window.matchMedia("(max-width:860px)").matches) $("#detail").scrollIntoView({ behavior: "smooth", block: "start" }); } },
     el("div", { class: "who" }, (h.icon || dictIcon(h.slug)) ? el("img", { class: "ico", src: h.icon || dictIcon(h.slug), alt: "" }) : null, el("div", { class: "nm" }, el("b", { text: h.name }), sub)),
     el("div", { class: "spark" }, spark(v.hist)),
@@ -601,6 +602,12 @@ function renderDetail(v) {
   add("Peak seen", v.peak ? full(v.peak) + (v.p ? " (" + pct(v.p / v.peak - 1) + ")" : "") : null);
   add("Sellers on tracker", v.pr && v.pr.s != null ? String(v.pr.s) : null);
   add("Trash NX", v.trash ? (tiered(h.slug) ? "Yes: at its crate's floor, not a rare drop, not an accessory" : "Probably: at its crate's floor, drop rate not checked yet") : null);
+  const rs = recentSales(v.pr);
+  if (rs) {
+    add("Last sold", full(rs.last) + (rs.s && rs.s.length ? ", " + (rs.s[0][0] < 1 ? "just before" : rs.s[0][0] < 90 ? rs.s[0][0] + " min before" : Math.round(rs.s[0][0] / 60) + " h before") + " the read" : ""));
+    add("Recent sales", "middle " + kfmt(rs.sold) + " of " + rs.n + " (" + kfmt(rs.soldLo) + " to " + kfmt(rs.soldHi) + ", " + spanStr(rs.span) + ")" + (Math.abs(rs.gap) >= 0.05 ? " · " + pct(rs.gap) + " against the usual price" : ""));
+    add("Shops asking", rs.ask ? "middle " + kfmt(rs.ask) + ", cheapest " + kfmt(rs.askLo) : null);
+  }
   add("Price source", v.p == null ? null : v.mine ? "Your in-game price" : v.pr && v.pr.t ? "Cozy Market, " + timeStr(v.pr.t) : "Tracker sale median");
   if (c) { add("Supply ends", c.e ? shortDate(c.e) : null); add("Buy at or below", c.buy ? full(c.buy) : null); add("Sell at or above", c.sell ? full(c.sell) : null); add("Review by", c.reviewBy ? shortDate(c.reviewBy) + " · floor " + kfmt(c.floor) : null); }
   d.append(kv);
@@ -625,13 +632,20 @@ function renderDetail(v) {
   acts.append(el("div", { class: "line" }, el("label", { for: "qty", text: "Quantity" }), qtyIn, el("button", { class: "btn ghost", text: "Remove item", onclick: () => { pf.holdings = pf.holdings.filter((x) => x.id !== h.id); changed(); } })));
   d.append(acts);
 }
+// Recent sales read from the item's own Cozy page. They count as fresh for 12 hours and need five sales.
+const spanStr = (m) => m < 90 ? "the last " + Math.max(1, Math.round(m)) + " minutes" : m < 2880 ? "the last " + Math.round(m / 60) + " hours" : "the last " + Math.round(m / 1440) + " days";
+function recentSales(pr) {
+  const sh = pr && pr.sh; if (!sh || !sh.t || !(sh.n >= 5) || !(sh.sold > 0)) return null;
+  const age = (Date.now() - new Date(sh.t).getTime()) / 36e5; if (!(age < 12)) return null;
+  return Object.assign({ age, gap: pr.p > 0 ? sh.sold / pr.p - 1 : 0 }, sh);
+}
 // Asking price: a slider from 15% under today's price to 30% over, with what the sale records say about
 // each price. The numbers come from KSBMarket.sellModel and are estimates.
 const nice = (x) => { if (!(x > 0)) return 0; const m = x < 100000 ? 500 : x < 1e6 ? 1000 : 10000; return Math.round(x / m) * m; };   // prices the way shops write them
 const waitStr = (d) => d < 1 / 24 ? "under an hour" : d < 0.75 ? "about " + Math.max(1, Math.round(d * 24)) + (Math.round(d * 24) <= 1 ? " hour" : " hours") : d < 1.5 ? "about a day" : d < 60 ? "about " + Math.round(d) + " days" : "over two months";
 const chanceStr = (x) => x >= 0.995 ? "99%+" : x < 0.01 ? "under 1%" : Math.round(x * 100) + "%";
 function askBlock(v) {
-  const m = KSBMarket.sellModel(v.pr, v.p); if (!m) return null;
+  const rs = recentSales(v.pr), m = KSBMarket.sellModel(v.pr, rs ? rs.sold : v.p); if (!m) return null;
   const falling = v.sig.key === "sell" || (v.day != null && v.day <= -0.03) || KSBMarket.trend7(v.pr, todayStr()) <= -0.1;
   const quick = nice(m.priceFor(1)), mid = nice(m.priceFor(3)), patient = nice(m.priceFor(7)), rec = falling ? quick : mid;
   const box = el("section", { class: "ask", "aria-label": "Asking price" });
@@ -641,7 +655,7 @@ function askBlock(v) {
   const set = (price) => { range.value = String(Math.max(-15, Math.min(30, (price / m.p0 - 1) * 100))); draw(price); };
   function draw(exact) {
     const x = exact || nice(m.p0 * (1 + parseFloat(range.value) / 100)), s = m.share(x), w = m.wait(x), per = m.perDay * s;
-    out.textContent = full(x); rel.textContent = Math.abs(x / m.p0 - 1) < 0.0025 ? "today's price" : pct(x / m.p0 - 1) + " against today's " + full(m.p0);
+    out.textContent = full(x); rel.textContent = Math.abs(x / m.p0 - 1) < 0.0025 ? (rs ? "the middle of recent sales" : "today's price") : pct(x / m.p0 - 1) + " against " + (rs ? "recent sales at " : "today's ") + full(m.p0);
     range.setAttribute("aria-valuetext", full(x) + " mesos");
     sShare.textContent = chanceStr(s) + " of recent sales" + (m.perDay ? ", " + (per >= 10 ? "about " + Math.round(per) + " a day" : per >= 0.1 ? "about " + per.toFixed(1) + " a day" : "fewer than one every ten days") : "");
     sWait.textContent = (w >= 60 ? "over two months: unlikely to sell here" : waitStr(w).replace(/^about /, "about "));
@@ -654,7 +668,7 @@ function askBlock(v) {
     el("div", { class: "ask-head" }, out, rel), range,
     el("div", { class: "ask-presets" }, el("span", { class: "ask-pl", text: "Even chance of selling" }), preset("In a day:", quick), preset("In 3 days:", mid), preset("In a week:", patient), preset("Today's price:", nice(m.p0))),
     el("div", { class: "kv ask-kv" }, el("div", null, el("span", { text: "Sales at this price or higher" }), sShare), el("div", null, el("span", { text: "Half sell within" }), sWait), el("div", { class: "wide" }, el("span", { text: "Chance it has sold after" }), sChance)),
-    el("p", { class: "ask-note", text: "An estimate for one copy, not a promise. Cozy has seen " + full(m.listed) + " listings of this and " + full(m.sold) + " sales, so about " + (m.rate < 0.1 ? (m.rate * 100).toFixed(1) : Math.round(m.rate * 100)) + "% of listings sell: most shops ask more than buyers pay. A listing at the top of the usual sale range (" + kfmt(m.hi) + ") is given that chance per day, and a lower or higher price moves it the way recent sale prices are spread" + (m.perDay ? " (tracker: about " + (m.perDay >= 10 ? Math.round(m.perDay) : m.perDay) + " sales a day, middle half " + kfmt(m.lo) + " to " + kfmt(m.hi) + ")" : "") + ". Read the wait as rough." + (falling ? " A falling price also leaves a fixed ask behind, which makes real waits longer." : "") }));
+    el("p", { class: "ask-note", text: (rs ? "Centred on the middle of the last " + rs.n + " sales (" + kfmt(rs.sold) + "), read from Cozy " + agoStr(rs.age) + ", not on the usual price of " + kfmt(v.p) + ". " : "") + "An estimate for one copy, not a promise. Cozy has seen " + full(m.listed) + " listings of this and " + full(m.sold) + " sales, so about " + (m.rate < 0.1 ? (m.rate * 100).toFixed(1) : Math.round(m.rate * 100)) + "% of listings sell: most shops ask more than buyers pay. A listing at the top of the usual sale range (" + kfmt(m.hi) + ") is given that chance per day, and a lower or higher price moves it the way recent sale prices are spread" + (m.perDay ? " (tracker: about " + (m.perDay >= 10 ? Math.round(m.perDay) : m.perDay) + " sales a day, middle half " + kfmt(m.lo) + " to " + kfmt(m.hi) + ")" : "") + ". Read the wait as rough." + (falling ? " A falling price also leaves a fixed ask behind, which makes real waits longer." : "") }));
   set(rec);
   return box;
 }
@@ -710,7 +724,7 @@ $("#copyBtn").addEventListener("click", async () => {
 });
 
 /* ---------- update and reset ---------- */
-const BUILD = "2026-11-29 12:23 PT";
+const BUILD = "2026-11-29 14:51 PT";
 async function freshReload() {
   // Re-download every file past the browser's cache, then reload: the same result as a hard refresh.
   const files = ["./", "index.html", "scan.js", "scan-core.js", "market.js", "data/prices.json", "data/catalog.json", "data/icons.json"];
@@ -802,7 +816,7 @@ function sits(v) {
     + (prices.tracker && prices.tracker.updatedAt ? " Market tracker, " + shortDate(prices.tracker.updatedAt) + "." : "")]);
   const sh = pr.sh;
   if (sh) out.push(["Asked against paid", "Shops were asking about " + kfmt(sh.ask) + ", the cheapest " + kfmt(sh.askLo) + ". The last " + sh.n + " sales went for " + kfmt(sh.soldLo) + " to " + kfmt(sh.soldHi) + ", mostly around " + kfmt(sh.sold)
-    + ". That puts asking prices " + Math.round((sh.ask / sh.sold - 1) * 100) + "% above what buyers paid. Read from Cozy Market, " + timeStr(sh.t) + "."]);
+    + ". " + (sh.ask >= sh.sold ? "That puts asking prices " + Math.round((sh.ask / sh.sold - 1) * 100) + "% above what buyers paid." : "The middle listing is below what buyers just paid, which usually means cheap listings are stale or about to be bought.") + " Read from Cozy Market, " + timeStr(sh.t) + "."]);
   else if (pr.q && p > pr.q[1] * 1.03) out.push(["Asked against paid", "The usual shop price (" + kfmt(p) + ") is above where sales have landed (" + kfmt(pr.q[0]) + " to " + kfmt(pr.q[1]) + "), so shops are asking more than buyers have been paying."]);
   return out;
 }
@@ -823,7 +837,7 @@ function renderLookup() {
   body.append(chart(v));
   // the buyer's side, in one box
   const sh = pr.sh, lines = [];
-  if (sh) lines.push("Aim for about " + kfmt(sh.sold) + ", the price it has been selling at, not the " + kfmt(sh.ask) + " most shops ask.");
+  if (sh) lines.push(sh.ask >= sh.sold ? "Aim for about " + kfmt(sh.sold) + ", the price it has been selling at, not the " + kfmt(sh.ask) + " most shops ask." : "It has been selling at about " + kfmt(sh.sold) + ", above the middle listing of " + kfmt(sh.ask) + ", so a listing under " + kfmt(sh.sold) + " is a buy if it is real.");
   else if (pr.q) lines.push("Recent sales landed between " + kfmt(pr.q[0]) + " and " + kfmt(pr.q[1]) + "; a shop priced above that is asking more than buyers have paid.");
   if (c.buy) lines.push("Its saved buy level is " + kfmt(c.buy) + ". Today's price is " + (v.p <= c.buy ? "at or under it." : Math.round((v.p / c.buy - 1) * 100) + "% above it."));
   if (c.note) lines.push(c.note);

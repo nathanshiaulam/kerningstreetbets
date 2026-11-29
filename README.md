@@ -47,3 +47,25 @@ The header shows when Cozy prices were last read (`cozy` in `data/prices.json`, 
 Buy levels (`buy` in the catalog) are hand-set for a short watch list and each note says when its level was set. An item at or under its level shows under "In its buy zone"; the rest show under "Above its buy level" with the gap. The levels follow one rule: for a price that is holding, the level is the bottom of the middle half of recent sales (`q`), so a buy there beats three in four recent buyers. For a price that fell 3% or more since the previous day, the level sits two more days of that daily drop below today's price, so an item is never in its zone only because it is falling. Levels go stale within a day or two in a moving market and need resetting after a fresh price read.
 
 Holdings tagged TRASH are crate items to trade in for Aurora Stamps without regret. An item qualifies when it sits within 12% of its crate's floor, has not risen over the week, has no hand-set plan, drops at least as often as an even share of its crate (2% in a 50-piece crate; `r` in the catalog), and is not an accessory (face or eye piece, earrings, ring; `f` in the catalog, from ms-classic.com's crate pages). A crate without its rates falls back to price alone, leaves out its least-listed tenth, and tags items TRASH? instead. All seven crates have their rates saved and each table adds to 100%. Nexon's own rate pages render in the browser and can't be read by a plain fetch, so the tables came from sites that reproduce them: maplestory-classic.com (Founder's, Aurora), meowdb.com (Nov 18, and a partial Nov 4 listing completed by elimination), gms-hub.com (Grand Launch) and mmoexp.com (Halloween).
+
+## Price store
+
+Every read of Cozy Market is kept in flat JSON files, written by `scripts/store.py`:
+
+- `data/recent.json` holds each read from the last 4 days as it was taken: the usual price and Cozy's running "listed" and "sold" totals from the crate lists, and the sale-price summary from an item's own page when that was read.
+- `data/history/YYYY-MM.json` holds one value per item per day (last price, the two running totals, and the middle and quartiles of sale prices), for about four months. Older months are deleted.
+
+Because the totals are running counts, the difference between two reads is the exact number sold and listed in between. `scripts/query.py` answers the usual questions from these files in a few lines each:
+
+```
+python3 scripts/query.py status
+python3 scripts/query.py item "Tania Sword"
+python3 scripts/query.py names "Tania Sword, Angel Halo"
+python3 scripts/query.py movers --hours 24
+python3 scripts/query.py fast --crate TANIA
+python3 scripts/query.py demand
+python3 scripts/query.py gaps
+python3 scripts/query.py crates
+```
+
+`scripts/merge-cozy.py <folder> [time]` merges crate lists typed into a folder; `scripts/merge-collect.py <file>` merges a single text file that holds lists, item ids and item pages together. Both feed the store. Item-page summaries are shown on the site for 30 hours after they were read.

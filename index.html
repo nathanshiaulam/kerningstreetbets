@@ -636,7 +636,7 @@ function renderDetail(v) {
 const spanStr = (m) => m < 90 ? "the last " + Math.max(1, Math.round(m)) + " minutes" : m < 2880 ? "the last " + Math.round(m / 60) + " hours" : "the last " + Math.round(m / 1440) + " days";
 function recentSales(pr) {
   const sh = pr && pr.sh; if (!sh || !sh.t || !(sh.n >= 5) || !(sh.sold > 0)) return null;
-  const age = (Date.now() - new Date(sh.t).getTime()) / 36e5; if (!(age < 12)) return null;
+  const age = (Date.now() - new Date(sh.t).getTime()) / 36e5; if (!(age < 30)) return null;   // item pages are read about once a day
   return Object.assign({ age, gap: pr.p > 0 ? sh.sold / pr.p - 1 : 0 }, sh);
 }
 // Asking price: a slider from 15% under today's price to 30% over, with what the sale records say about
@@ -724,7 +724,7 @@ $("#copyBtn").addEventListener("click", async () => {
 });
 
 /* ---------- update and reset ---------- */
-const BUILD = "2026-11-29 14:51 PT";
+const BUILD = "2026-11-29 15:55 PT";
 async function freshReload() {
   // Re-download every file past the browser's cache, then reload: the same result as a hard refresh.
   const files = ["./", "index.html", "scan.js", "scan-core.js", "market.js", "data/prices.json", "data/catalog.json", "data/icons.json"];

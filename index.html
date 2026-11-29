@@ -543,7 +543,7 @@ function rowFor(v) {
   const h = v.h, c = v.c;
   const sub = el("span", null, c && c.c ? el("i", { class: "tag", style: "font-style:normal", text: c.c }) : null, h.ok === false ? el("i", { class: "tag warn", style: "font-style:normal", text: h.slug ? "CONFIRM NAME" : "UNNAMED" }) : null, v.trash ? el("i", { class: "tag", style: "font-style:normal", text: tiered(h.slug) ? "TRASH" : "TRASH?" }) : null, "×" + h.qty + (v.p != null && h.qty > 1 ? " · " + kfmt(v.val) + " total" : ""));
   return el("button", { class: "row", "data-id": h.id, onclick: () => { sel = h.id; render(); if (window.matchMedia("(max-width:860px)").matches) $("#detail").scrollIntoView({ behavior: "smooth", block: "start" }); } },
-    el("div", { class: "who" }, h.icon ? el("img", { class: "ico", src: h.icon, alt: "" }) : null, el("div", { class: "nm" }, el("b", { text: h.name }), sub)),
+    el("div", { class: "who" }, (h.icon || dictIcon(h.slug)) ? el("img", { class: "ico", src: h.icon || dictIcon(h.slug), alt: "" }) : null, el("div", { class: "nm" }, el("b", { text: h.name }), sub)),
     el("div", { class: "spark" }, spark(v.hist)),
     el("div", { class: "num" }, el("b", { text: v.p != null ? kfmt(v.p) : "—" }), v.day != null ? el("span", { class: "delta " + (v.day > 0 ? "up" : v.day < 0 ? "down" : "flat"), text: (v.day > 0 ? "▲ " : v.day < 0 ? "▼ " : "") + pct(v.day).replace(/^[+-]/, "") }) : el("span", { class: "delta flat", text: v.mine ? "your price" : "" })),
     el("span", { class: "pill" }, el("i", { style: "background:" + bucketColor(v.sig.key) }), v.sig.label));
@@ -658,6 +658,22 @@ function askBlock(v) {
   set(rec);
   return box;
 }
+// A holding added by hand has no picture from a scan, so it borrows the one in the icon dictionary
+// (data/icons.json, saved at half size, which is why these look a little coarser).
+let iconDict = null; const dictPics = {};
+function dictIcon(slug) {
+  if (!slug || !iconDict || !iconDict[slug]) return null;
+  if (dictPics[slug]) return dictPics[slug];
+  try {
+    const v = iconDict[slug], cw = Math.ceil(v.w / 2), ch = Math.ceil(v.h / 2), bin = atob(v.d), side = Math.max(cw, ch);
+    const cv = document.createElement("canvas"); cv.width = cv.height = side;
+    const x = cv.getContext("2d"), im = x.createImageData(cw, ch);
+    for (let i = 0; i < bin.length && i < im.data.length; i++) im.data[i] = bin.charCodeAt(i);
+    x.putImageData(im, (side - cw) >> 1, side - ch);
+    return (dictPics[slug] = cv.toDataURL());
+  } catch (e) { return null; }
+}
+function loadIconDict() { if (iconDict) return; fetch("data/icons.json").then((r) => r.json()).then((j) => { iconDict = j.items || {}; render(); }).catch(() => {}); }
 function renderSold() {
   const s = $("#sold"); s.replaceChildren();
   const list = pf.sold || [];
@@ -694,7 +710,7 @@ $("#copyBtn").addEventListener("click", async () => {
 });
 
 /* ---------- update and reset ---------- */
-const BUILD = "2026-11-28 02:05 PT";
+const BUILD = "2026-11-29 12:23 PT";
 async function freshReload() {
   // Re-download every file past the browser's cache, then reload: the same result as a hard refresh.
   const files = ["./", "index.html", "scan.js", "scan-core.js", "market.js", "data/prices.json", "data/catalog.json", "data/icons.json"];
@@ -719,7 +735,7 @@ async function loadData(first) {
     const get = (u) => fetch(u, { cache: "no-store" }).then((r) => { if (!r.ok) throw new Error(u); return r.json(); });
     const [c, p] = await Promise.all([get("data/catalog.json"), get("data/prices.json")]);
     catalog = c.items || {}; crates = c.crates || {}; prices = { asOf: p.asOf || null, cozy: p.cozy || Object.values(p.items || {}).reduce((a, x) => (x.t && x.t > a ? x.t : a), "") || null, tracker: p.tracker || null, items: p.items || {} };
-    priceStatus(); render(); if (!window.__ago) window.__ago = setInterval(priceStatus, 60000);   // keeps the "ago" in the header current
+    priceStatus(); render(); loadIconDict(); if (!window.__ago) window.__ago = setInterval(priceStatus, 60000);   // keeps the "ago" in the header current
     liveTracker(); checkBuild();
   } catch (e) { if (first) setStatus("Couldn't load the price files. Reload to try again.", false); }
 }

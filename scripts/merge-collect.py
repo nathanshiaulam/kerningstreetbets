@@ -6,6 +6,7 @@ usage: python3 scripts/merge-collect.py <file>
 The file is plain text in sections:
   #ksb 2 <ISO time the read began>
   #crate <key>        then one line per item:  Name|7-day trend %|usual price|listed|sold
+  #check <key> <rows> <sum of listed> <sum of sold>     a list whose rows do not add up to this is skipped
   #extra              the same lines, for cash items outside the crates
   #ids                Name|Cozy item id          (only ids not reported before)
   #sales ...          S|id|usual|lowest listed|median listed|highest listed|last sold|n|middle|q1|q3|min|max|
@@ -24,12 +25,14 @@ spec = importlib.util.spec_from_file_location("merge_cozy", os.path.join(HERE, "
 SIZES = {"nov18": 50, "blackfriday": 50, "nov4": 50, "halloween": 49, "launch": 50, "founders": 50, "aurora": 26}
 
 def main(path):
-    sec, name = {}, None; head = {}
+    sec, name = {}, None; head = {}; checks = {}
     for line in open(path, encoding="utf-8"):
         line = line.rstrip("\n").strip()
         if not line: continue
         if line.startswith("#"):
-            w = line[1:].split(" ", 1); name = w[0] if w[0] != "crate" else "crate:" + w[1].strip()
+            w = line[1:].split(" ", 1)
+            if w[0] == "check": c = w[1].split(); checks[c[0]] = [int(x) for x in c[1:4]]; continue
+            name = w[0] if w[0] != "crate" else "crate:" + w[1].strip()
             head[w[0]] = w[1] if len(w) > 1 else ""; sec.setdefault(name, []); continue
         if name: sec[name].append(line)
     if "ksb" not in head or "end" not in head: sys.exit("not a complete read: the #ksb or #end line is missing")
@@ -37,8 +40,11 @@ def main(path):
     # crate lists
     folder = tempfile.mkdtemp(prefix="cozy-"); whole = 0
     for key, n in SIZES.items():
-        rows = [l for l in sec.get("crate:" + key, []) if re.fullmatch(r"[^|]+\|(-?[\d.]+|—)\|[\d.]+[km]?\|\d+\|\d+", l)]
+        if "crate:" + key not in sec: continue                      # this crate was not part of the read
+        rows = [l for l in sec["crate:" + key] if re.fullmatch(r"[^|]+\|(-?[\d.]+|—)\|[\d.]+[km]?\|\d+\|\d+", l)]
         if len(rows) != n: print("skipped list", key, "- rows", len(rows), "of", n); continue
+        want = checks.get(key); got = [len(rows), sum(int(r.split("|")[3]) for r in rows), sum(int(r.split("|")[4]) for r in rows)]
+        if want and want != got: print("skipped list", key, "- its check line says", want, "but the rows add up to", got); continue
         open(os.path.join(folder, key + ".txt"), "w", encoding="utf-8").write("\n".join(rows) + "\n"); whole += 1
     if whole: mc.main(folder, stamp)
     C = json.load(open("data/catalog.json")); P = json.load(open("data/prices.json")); items, pr = C["items"], P["items"]

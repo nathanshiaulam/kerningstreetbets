@@ -76,3 +76,5 @@ python3 scripts/query.py crates
 The list can be sorted by value, price, change since the previous reading, gain, name or crate, in either direction; the choice is remembered in the browser. Each item can carry what you paid for one copy ("Paid each" in the item panel, accepting `650k`, `1.2m` or a plain number). It is saved by item under `cost` in the browser's portfolio, so it survives a fresh scan and travels with an exported file. With a cost entered, the row, the item panel and the header show the gain against today's price, and a recorded sale shows its profit.
 
 On wide screens the item panel scrolls on its own and its form sits directly under the price.
+
+The Profit and loss panel adds up every item with a cost: what you paid, what it is worth now, the gain on items still held, and the profit on recorded sales, with one bar per item to the right of the line when it is up and to the left when it is down. Items with no cost are counted as left out. A plan for saving this on a server (purchase lots, profit over time, the same portfolio on every device) is written up separately; nothing is saved outside the browser yet.

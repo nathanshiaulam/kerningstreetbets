@@ -126,6 +126,24 @@ button,input,select{font:inherit;color:inherit}
 .acts details summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--ink2)}
 .acts details[open] summary{margin-bottom:12px}
 .acts details .line+.line{margin-top:12px}
+.pnl{display:flex;flex-direction:column;gap:14px}
+.pnl-top{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 14px}
+.pnl-big{font-family:var(--display);font-size:clamp(40px,7vw,64px);line-height:1;font-weight:800;letter-spacing:.01em;font-variant-numeric:tabular-nums}
+.pnl-top .tag{font-size:12px;padding:2px 8px;margin:0;align-self:center}
+.tag.bad{background:#b3261e;color:#fff}
+.pnl-rows{display:flex;flex-direction:column;border-top:2px solid var(--edge)}
+.pnl-row{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(90px,1fr) minmax(0,1.1fr);gap:12px;align-items:center;padding:7px 2px;border:0;border-bottom:1px solid var(--line);background:transparent;text-align:left;cursor:pointer;width:100%;font:inherit;color:inherit}
+.pnl-row:hover{background:var(--wash)}
+.pnl-row .nm2{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.pnl-row .nm2 small{font-weight:400;color:var(--ink2);margin-left:6px}
+.pnl-row .fig{text-align:right;font-variant-numeric:tabular-nums;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pnl-row .fig small{color:var(--ink2);margin-left:6px}
+.pnl-bar{position:relative;height:12px}
+.pnl-bar::before{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--ink2)}
+.pnl-bar i{position:absolute;top:0;bottom:0;min-width:2px}
+.pnl-bar i.up{left:50%;background:var(--up);border-radius:0 3px 3px 0}
+.pnl-bar i.down{right:50%;background:var(--down);border-radius:3px 0 0 3px}
+@media (max-width:560px){.pnl-row{grid-template-columns:minmax(0,1fr) 70px minmax(0,1fr)}.pnl-row .fig small{display:none}}
 .paid{font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;margin-left:6px}
 .detail h2{font-family:var(--display);font-size:34px;font-weight:800;line-height:1;letter-spacing:.01em;margin:0;text-wrap:balance;overflow-wrap:anywhere}
 .price-line{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
@@ -233,6 +251,7 @@ details.tbl td{padding:3px 0;border-top:1px solid var(--line)} details.tbl td:la
 .foot{font-size:12px;color:#e9e6dc;background:rgba(17,17,20,.86);border:2px solid #000;padding:10px 14px;max-width:80ch}
 .foot a{color:#ffd21f;font-weight:700;text-underline-offset:2px}
 .kv b a{color:inherit;text-underline-offset:2px}
+.kv b span{font-size:inherit;color:inherit}
 @media (prefers-reduced-motion:no-preference){.dot.live{animation:pulse 2.4s ease-in-out infinite}@keyframes pulse{50%{opacity:.45}}}
 </style>
 </head>
@@ -270,6 +289,11 @@ details.tbl td{padding:3px 0;border-top:1px solid var(--line)} details.tbl td:la
     </div>
     <div class="legend" id="legend"></div>
     <div class="advice" id="advice"></div>
+  </section>
+
+  <section class="panel card pf-only" id="pnl" aria-label="Profit and loss">
+    <h3>Profit and loss</h3>
+    <div id="pnlBody" class="pnl"></div>
   </section>
 
   <section class="panel card pf-only" id="scanPanel" aria-label="Inventory scan" hidden>
@@ -573,7 +597,7 @@ function render() {
   // what the holdings with a cost are worth against what was paid for them
   const paidFor = vs.filter((v) => v.cost && v.p != null), paid = paidFor.reduce((t, v) => t + v.cost * v.h.qty, 0), worth = paidFor.reduce((t, v) => t + v.p * v.h.qty, 0);
   $("#gainStat").hidden = !paidFor.length;
-  if (paidFor.length) { const g = $("#gain"); g.textContent = (worth >= paid ? "+" : "−") + kfmt(Math.abs(worth - paid)); g.style.color = worth > paid ? "var(--up)" : worth < paid ? "var(--down)" : ""; g.title = "Paid " + full(paid) + " for " + paidFor.reduce((t, v) => t + v.h.qty, 0) + " items now worth " + full(worth) + " (" + pct(worth / paid - 1) + "). Items with no cost entered are left out."; }
+  if (paidFor.length) { const g = $("#gain"); g.textContent = (worth >= paid ? "+" : "-") + kfmt(Math.abs(worth - paid)); g.style.color = worth > paid ? "var(--up)" : worth < paid ? "var(--down)" : ""; g.title = "Paid " + full(paid) + " for " + paidFor.reduce((t, v) => t + v.h.qty, 0) + " items now worth " + full(worth) + " (" + pct(worth / paid - 1) + "). Items with no cost entered are left out."; }
   const rows = $("#rows"); rows.replaceChildren();
   if (!pf.holdings.length) rows.append(el("div", { class: "empty", text: "No holdings yet. Scan your inventory, import a portfolio file, or add items by name below." }));
   else if (!shown.length) rows.append(el("div", { class: "empty", text: "Nothing in this group." }));
@@ -582,8 +606,46 @@ function render() {
   if (!sel && shown.length) sel = shown[0].h.id;
   for (const r of rows.children) if (r.dataset && r.dataset.id) r.setAttribute("aria-current", String(r.dataset.id === sel));
   renderDetail(vs.find((v) => v.h.id === sel));
+  renderPnl(vs);
   renderSold();
   const dl = $("#names"); if (dl.childElementCount !== Object.keys(catalog).length) { dl.replaceChildren(); for (const s in catalog) dl.append(el("option", { value: catalog[s].n })); }
+}
+/* ---------- profit and loss: only items with a cost you entered ---------- */
+const signed = (x, f) => (x > 0 ? "+" : x < 0 ? "-" : "") + (f || kfmt)(Math.abs(x));
+function renderPnl(vs) {
+  const body = $("#pnlBody"); body.replaceChildren();
+  const open = vs.filter((v) => v.cost && v.p != null).map((v) => ({ v, paid: v.cost * v.h.qty, worth: v.p * v.h.qty, gain: (v.p - v.cost) * v.h.qty })).sort((a, b) => b.gain - a.gain);
+  const sold = (pf.sold || []).filter((x) => x.cost > 0);
+  const missing = vs.filter((v) => v.h.slug && !v.cost).length;
+  if (!open.length && !sold.length) {
+    body.append(el("p", { class: "msg", text: pf.holdings.length ? "Enter what you paid for an item (the Paid each box in its panel) and this shows whether you are up or down on it, and on everything you have priced." : "Add your holdings and what you paid for them to see whether you are up or down." }));
+    return;
+  }
+  const paid = open.reduce((t, x) => t + x.paid, 0), worth = open.reduce((t, x) => t + x.worth, 0), unreal = worth - paid;
+  const soldCost = sold.reduce((t, x) => t + x.cost, 0), real = sold.reduce((t, x) => t + x.price - x.cost, 0), all = unreal + real, base = paid + soldCost;
+  const cls = (x) => "delta " + (x > 0 ? "up" : x < 0 ? "down" : "flat");
+  body.append(el("div", { class: "pnl-top" },
+    el("b", { class: "pnl-big " + cls(all), text: signed(all, full) }),
+    el("span", { class: "tag " + (all > 0 ? "hot" : all < 0 ? "bad" : ""), text: all > 0 ? "IN THE GREEN" : all < 0 ? "IN THE RED" : "EVEN" }),
+    el("span", { class: "msg", text: (base ? pct(all / base) + " on " + kfmt(base) + " put in" : "") + (sold.length && open.length ? ", holdings and sales together" : "") })));
+  const kv = el("div", { class: "kv" });
+  const add = (k, val) => kv.append(el("div", null, el("span", { text: k }), el("b", null, val)));
+  if (open.length) add("Still holding", el("span", null, el("span", { class: cls(unreal), text: signed(unreal) + " (" + pct(unreal / paid) + ")" }), " · paid " + kfmt(paid) + ", worth " + kfmt(worth) + " now"));
+  if (sold.length) add("Sold", el("span", null, el("span", { class: cls(real), text: signed(real) + (soldCost ? " (" + pct(real / soldCost) + ")" : "") }), " · " + sold.length + (sold.length === 1 ? " sale" : " sales") + " with a cost"));
+  if (missing) add("Left out", missing + (missing === 1 ? " holding has" : " holdings have") + " no cost entered");
+  body.append(kv);
+  if (open.length) {
+    const top = Math.max(...open.map((x) => Math.abs(x.gain)), 1), rows = el("div", { class: "pnl-rows", role: "list", "aria-label": "Gain or loss on each item you have a cost for" });
+    for (const x of open) {
+      const v = x.v, up = x.gain >= 0;
+      rows.append(el("button", { class: "pnl-row", role: "listitem", title: "Paid " + full(v.cost) + " each, now " + full(v.p), onclick: () => { sel = v.h.id; filter = "all"; render(); $("#detail").scrollIntoView({ behavior: "smooth", block: "nearest" }); } },
+        el("span", { class: "nm2" }, v.h.name, el("small", { text: "×" + v.h.qty })),
+        el("span", { class: "pnl-bar", "aria-hidden": "true" }, x.gain ? el("i", { class: up ? "up" : "down", style: "width:" + (Math.abs(x.gain) / top * 50).toFixed(1) + "%" }) : null),
+        el("span", { class: "fig" }, el("b", { class: cls(x.gain), text: signed(x.gain) + " (" + pct(v.gain) + ")" }), el("small", { text: kfmt(v.cost) + " to " + kfmt(v.p) }))));
+    }
+    body.append(rows);
+  }
+  body.append(el("p", { class: "msg", text: "Gains on items you still hold use today's price and are not locked in until you sell. Costs are the average you entered per item." }));
 }
 function bucketColor(key) { const b = BUCKETS.find((x) => x.key === key); return b ? b.color : "var(--ink2)"; }
 // whether the item's crate has its drop rates saved, so the trash tag has been checked against them
@@ -649,7 +711,7 @@ function renderDetail(v) {
   add("You hold", "×" + h.qty + (v.val != null ? " · " + full(v.val) : ""));
   if (v.cost) {
     add("You paid", full(v.cost) + " each" + (h.qty > 1 ? " · " + full(v.cost * h.qty) : ""));
-    if (v.p != null) add("Against today's price", (v.p >= v.cost ? "+" : "−") + full(Math.abs(v.p - v.cost)) + " each (" + pct(v.gain) + ")" + (h.qty > 1 ? " · " + (v.p >= v.cost ? "+" : "−") + kfmt(Math.abs(v.p - v.cost) * h.qty) + " in all" : ""));
+    if (v.p != null) add("Against today's price", (v.p >= v.cost ? "+" : "-") + full(Math.abs(v.p - v.cost)) + " each (" + pct(v.gain) + ")" + (h.qty > 1 ? " · " + (v.p >= v.cost ? "+" : "-") + kfmt(Math.abs(v.p - v.cost) * h.qty) + " in all" : ""));
   }
   add("Peak seen", v.peak ? full(v.peak) + (v.p ? " (" + pct(v.p / v.peak - 1) + ")" : "") : null);
   add("Sellers on tracker", v.pr && v.pr.s != null ? String(v.pr.s) : null);
@@ -755,7 +817,7 @@ function renderSold() {
   const list = pf.sold || [];
   if (!list.length) { s.append(el("div", null, el("span", { style: "color:var(--ink2)", text: "Nothing recorded yet. Use Record sale on an item." }))); return; }
   s.append(el("div", null, el("b", { text: list.length + " sold" }), el("b", { text: full(list.reduce((a, x) => a + x.price, 0)) + " mesos" })));
-  for (const x of list.slice(0, 12)) s.append(el("div", null, el("span", { text: x.name + " · " + shortDate(x.at) }), el("span", null, full(x.price), x.cost ? el("span", { class: "paid delta " + (x.price > x.cost ? "up" : x.price < x.cost ? "down" : "flat"), title: "Paid " + full(x.cost), text: (x.price >= x.cost ? "+" : "−") + kfmt(Math.abs(x.price - x.cost)) }) : null)));
+  for (const x of list.slice(0, 12)) s.append(el("div", null, el("span", { text: x.name + " · " + shortDate(x.at) }), el("span", null, full(x.price), x.cost ? el("span", { class: "paid delta " + (x.price > x.cost ? "up" : x.price < x.cost ? "down" : "flat"), title: "Paid " + full(x.cost), text: (x.price >= x.cost ? "+" : "-") + kfmt(Math.abs(x.price - x.cost)) }) : null)));
 }
 
 /* ---------- add by name ---------- */
@@ -786,7 +848,7 @@ $("#copyBtn").addEventListener("click", async () => {
 });
 
 /* ---------- update and reset ---------- */
-const BUILD = "2026-11-30 12:00 PT";
+const BUILD = "2026-11-30 13:05 PT";
 async function freshReload() {
   // Re-download every file past the browser's cache, then reload: the same result as a hard refresh.
   const files = ["./", "index.html", "scan.js", "scan-core.js", "market.js", "data/prices.json", "data/catalog.json", "data/icons.json"];

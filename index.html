@@ -553,9 +553,9 @@ function render() {
   const setSort = (by, dir) => { sortBy = by; sortDir = dir; try { localStorage.setItem("ksb.sort", JSON.stringify({ by, dir })); } catch (e) {} render(); };
   for (const [k, label] of SORTS) {
     if (k === "gain" && !anyCost) continue;
-    sorts.append(el("button", { class: "chip", "aria-pressed": String(sortBy === k), text: label, title: sortBy === k ? "Click again to reverse the order" : null, onclick: () => setSort(k, sortBy === k ? -sortDir : TEXT_SORT[k] ? 1 : -1) }));
+    sorts.append(el("button", { class: "chip", "aria-pressed": String(sortBy === k), text: label + (sortBy === k ? (sortDir > 0 ? " ↑" : " ↓") : ""), "aria-label": sortBy === k ? label + ", " + (TEXT_SORT[k] ? (sortDir > 0 ? "A to Z" : "Z to A") : (sortDir > 0 ? "low to high" : "high to low")) : null, title: sortBy === k ? "Click again to reverse the order" : null, onclick: () => setSort(k, sortBy === k ? -sortDir : TEXT_SORT[k] ? 1 : -1) }));
   }
-  sorts.append(el("button", { class: "chip dir", "aria-label": "Reverse the order", text: TEXT_SORT[sortBy] ? (sortDir > 0 ? "A to Z" : "Z to A") : (sortDir > 0 ? "Low to high" : "High to low"), onclick: () => setSort(sortBy, -sortDir) }));
+  sorts.append(el("button", { class: "chip dir", "aria-label": "Reverse the order", text: (sortDir > 0 ? "↑ " : "↓ ") + (TEXT_SORT[sortBy] ? (sortDir > 0 ? "A to Z" : "Z to A") : (sortDir > 0 ? "Low to high" : "High to low")), onclick: () => setSort(sortBy, -sortDir) }));
   const keyOf = (v) => sortBy === "price" ? v.p : sortBy === "move" ? v.day : sortBy === "gain" ? v.gain : sortBy === "name" ? v.h.name.toLowerCase() : sortBy === "crate" ? (v.c && v.c.c ? v.c.c : null) : v.val;
   const byValue = (a, b) => (b.val == null ? -1 : b.val) - (a.val == null ? -1 : a.val) || a.h.name.localeCompare(b.h.name);
   const shown = vs.filter((v) => filter === "all" || (filter === "trash" ? v.trash : v.sig.key === filter)).sort((a, b) => {
@@ -779,7 +779,7 @@ $("#copyBtn").addEventListener("click", async () => {
 });
 
 /* ---------- update and reset ---------- */
-const BUILD = "2026-11-30 02:35 PT";
+const BUILD = "2026-11-30 10:30 PT";
 async function freshReload() {
   // Re-download every file past the browser's cache, then reload: the same result as a hard refresh.
   const files = ["./", "index.html", "scan.js", "scan-core.js", "market.js", "data/prices.json", "data/catalog.json", "data/icons.json"];

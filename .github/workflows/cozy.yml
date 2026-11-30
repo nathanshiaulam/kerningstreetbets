@@ -1,9 +1,11 @@
 name: Cozy prices
-# Reads Cozy Markets' Data API (https://cozy.markets/developers) four times a day, 20 minutes after Cozy
-# rebuilds its numbers. One request per run. The key is the repository secret COZY_API_KEY.
+# Reads Cozy Markets' Data API (https://cozy.markets/developers). Cozy rebuilds its numbers four times a
+# day. GitHub's scheduler is often hours late or skips a start, so this starts every hour and the script
+# asks Cozy only when a new file is due: about four requests a day. A run started by hand always asks.
+# The key is the repository secret COZY_API_KEY.
 on:
   schedule:
-    - cron: "20 0,6,12,18 * * *"
+    - cron: "20 * * * *"
   workflow_dispatch:
 permissions:
   contents: write
@@ -20,6 +22,7 @@ jobs:
         env:
           COZY_API_KEY: ${{ secrets.COZY_API_KEY }}
           COZY_WORLD: ${{ vars.COZY_WORLD }}
+          COZY_FORCE: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
         run: python3 scripts/cozy-api.py
       - name: Commit and push
         run: |

@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """Read Cozy Markets' Data API once and update the site's data files.
 
-Run by .github/workflows/cozy.yml four times a day, just after Cozy rebuilds its numbers (00:00, 06:00,
-12:00 and 18:00 UTC). The API is described at https://cozy.markets/developers. How this script keeps to
+Cozy rebuilds its numbers four times a day (00:00, 06:00, 12:00 and 18:00 UTC). GitHub's scheduler often
+starts a job hours late or skips it, so .github/workflows/cozy.yml starts this script every hour and the
+script itself decides whether a new file is due: it asks Cozy only once the time Cozy gave for its next
+update has passed. Most hourly starts therefore end here without any request. The API is described at https://cozy.markets/developers. How this script keeps to
 its usage rules:
 
-  - One request per run, to /usual-prices. The saved ETag is sent back, so an unchanged file costs Cozy
-    nothing and changes nothing here. No retries: on any error the run ends and the next slot tries again.
+  - At most one request per run, to /usual-prices, and none at all until Cozy's next file is due: about
+    four requests a day. The saved ETag is sent back, so an unchanged file costs Cozy nothing and changes
+    nothing here. No retries: on any error the run ends and the next hourly start tries again.
   - The key comes from the COZY_API_KEY environment variable (a repository secret). It is never printed,
     written to a file, or sent anywhere but Cozy.
   - Only the items this site tracks are kept: the cash items in data/catalog.json, plus upgrade scrolls,
@@ -16,6 +19,7 @@ its usage rules:
   - The site credits Cozy with a "Prices from Cozy Markets" link, using the attribution in the response.
 
 usage: COZY_API_KEY=... python3 scripts/cozy-api.py            (the real thing)
+       COZY_FORCE=1 ... python3 scripts/cozy-api.py             (ask even if no new file is due: a run started by hand)
        python3 scripts/cozy-api.py --file sample.json           (a saved response, for testing; no network)
 """
 import sys, os, json, re, gzip, datetime, urllib.request, urllib.error
@@ -50,7 +54,12 @@ def fetch(etag):
 def main():
     meta = json.load(open(META)) if os.path.exists(META) else {}
     if len(sys.argv) > 2 and sys.argv[1] == "--file": data, etag = json.load(open(sys.argv[2])), None
-    else: data, etag = fetch(meta.get("etag"))
+    else:
+        due = meta.get("next_update_at")
+        if due and not os.environ.get("COZY_FORCE"):
+            wait = (datetime.datetime.strptime(due[:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=datetime.timezone.utc) - datetime.datetime.now(datetime.timezone.utc)).total_seconds() + 600
+            if wait > 0: print("Cozy's next file is due at %s; nothing to fetch for another %d minutes" % (due[:16], wait // 60)); return
+        data, etag = fetch(meta.get("etag"))
     if data is None: print("Cozy says nothing has changed since", meta.get("updated_at"), "- no files touched"); return
     rows = data.get("items") or []
     if data.get("source") != "Cozy Markets" or len(rows) < 100: sys.exit("The response does not look like the usual-prices file. Nothing was changed.")

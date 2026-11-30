@@ -116,8 +116,17 @@ button,input,select{font:inherit;color:inherit}
 .pill i{width:9px;height:9px;flex:none;border:1px solid var(--edge)}
 @media (max-width:560px){.row{grid-template-columns:minmax(0,1fr) 72px minmax(96px,auto)}.row .spark{display:none}}
 .empty{padding:28px 16px;color:var(--ink2);text-align:center}
-.detail{position:sticky;top:20px;padding:24px 18px 18px;display:flex;flex-direction:column;gap:14px}
-@media (max-width:860px){.detail{position:relative;top:0}}
+.detail-wrap{position:sticky;top:20px}
+.detail{padding:24px 18px 18px;display:flex;flex-direction:column;gap:14px;max-height:calc(100vh - 40px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+@media (max-width:860px){.detail-wrap{position:relative;top:0}.detail{max-height:none;overflow:visible}}
+.sorts{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.sorts .lbl{font-size:12px;color:var(--ink2);font-weight:700;margin-right:2px}
+.sorts .chip{font-size:12px;padding:2px 8px}
+.sorts .dir{border-style:dashed}
+.acts details summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--ink2)}
+.acts details[open] summary{margin-bottom:12px}
+.acts details .line+.line{margin-top:12px}
+.paid{font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;margin-left:6px}
 .detail h2{font-family:var(--display);font-size:34px;font-weight:800;line-height:1;letter-spacing:.01em;margin:0;text-wrap:balance;overflow-wrap:anywhere}
 .price-line{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 .price-line b{font-family:var(--display);font-size:44px;line-height:1;font-weight:800;letter-spacing:.01em;font-variant-numeric:tabular-nums}
@@ -247,6 +256,7 @@ details.tbl td{padding:3px 0;border-top:1px solid var(--line)} details.tbl td:la
         <div class="stat"><span class="eyebrow">Mesos on hand</span><input id="mesos" inputmode="numeric" aria-label="Mesos on hand" value=""></div>
         <div class="stat"><span class="eyebrow">Raise now</span><b id="raise">—</b></div>
         <div class="stat"><span class="eyebrow">Items</span><b id="count">—</b></div>
+        <div class="stat" id="gainStat" hidden><span class="eyebrow">Against what you paid</span><b id="gain">—</b></div>
       </div>
     </div>
     <div class="pf-chart">
@@ -317,10 +327,11 @@ details.tbl td{padding:3px 0;border-top:1px solid var(--line)} details.tbl td:la
     <section class="panel" aria-label="Holdings">
       <div class="list-head">
         <div class="chips" id="chips" role="group" aria-label="Filter holdings"></div>
+        <div class="sorts" id="sorts" role="group" aria-label="Sort holdings"></div>
       </div>
       <div class="rows" id="rows"></div>
     </section>
-    <aside class="panel detail" id="detail" aria-label="Item detail"></aside>
+    <aside class="panel detail-wrap" aria-label="Item detail"><div class="detail" id="detail"></div></aside>
   </div>
 
   <div class="two pf-only">
@@ -373,6 +384,13 @@ let catalog = {};                 // slug -> {n,c,r,f,e,plan,buy,sell,sellFrom,r
 let prices = { asOf: null, items: {} }; // slug -> {p,s,h:[[date,price],...]}
 let pf = { mesos: 0, holdings: [], sold: [], my: {} };
 let sel = null, filter = "all", gotData = false;
+// how the holdings list is ordered: a field and a direction (1 = low to high or A to Z), kept in this browser
+const SORTS = [["value", "Value"], ["price", "Price"], ["move", "Change"], ["gain", "Gain"], ["name", "Name"], ["crate", "Crate"]];
+const TEXT_SORT = { name: 1, crate: 1 };
+let sortBy = "value", sortDir = -1;
+try { const z = JSON.parse(localStorage.getItem("ksb.sort") || "null"); if (z && SORTS.some((x) => x[0] === z.by)) { sortBy = z.by; sortDir = z.dir === 1 ? 1 : -1; } } catch (e) {}
+// "650k", "1.2m", "650,000" or "650000" as mesos
+function parseMesos(t) { const m = /^\s*([\d.,]+)\s*([kmb]?)\s*$/i.exec(String(t || "")); if (!m) return 0; const n = parseFloat(m[1].replace(/,/g, "")) * ({ "": 1, k: 1e3, m: 1e6, b: 1e9 })[m[2].toLowerCase()]; return n > 0 && isFinite(n) ? Math.round(n) : 0; }
 
 const BUCKETS = [
   { key: "keep",  label: "Keep",              color: "var(--s1)" },
@@ -449,7 +467,8 @@ function view(h) {
   if (my && my.p && (!prices.asOf || my.at > prices.asOf)) { prev = p; p = my.p; mine = true; }
   const sig = signalFor(c, p, todayStr(), !!h.slug);
   if (c && c.auto && sig.key !== "name") sig.auto = true;
-  return { h, c, pr, hist, p, prev, mine, sig, trash: !mine && !!h.slug && KSBMarket.trash(catalog[h.slug], pr, todayStr()), val: p != null ? p * h.qty : null, day: p != null && prev ? p / prev - 1 : null, peak: hist.length ? Math.max(p || 0, ...hist.map((x) => x[1])) : p };
+  const cost = h.slug && pf.cost && pf.cost[h.slug] > 0 ? pf.cost[h.slug] : null;      // what you paid for one, if you entered it
+  return { h, c, pr, hist, p, prev, mine, sig, cost, gain: cost && p != null ? p / cost - 1 : null, trash: !mine && !!h.slug && KSBMarket.trash(catalog[h.slug], pr, todayStr()), val: p != null ? p * h.qty : null, day: p != null && prev ? p / prev - 1 : null, peak: hist.length ? Math.max(p || 0, ...hist.map((x) => x[1])) : p };
 }
 
 /* ---------- saving (this browser only) ---------- */
@@ -459,8 +478,9 @@ function normal(d) {
   return {
     mesos: Math.max(0, parseInt(d.mesos, 10) || 0),
     holdings: (Array.isArray(d.holdings) ? d.holdings : []).filter((h) => h && h.name && +h.qty > 0).map((h) => { const o = { id: String(h.id || uid()), slug: h.slug ? String(h.slug) : null, name: String(h.name).slice(0, 80), qty: Math.max(1, parseInt(h.qty, 10) || 1), ok: h.ok !== false }; if (h.desc) o.desc = String(h.desc).slice(0, 80); if (typeof h.icon === "string" && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(h.icon) && h.icon.length < 8000) o.icon = h.icon; return o; }),
-    sold: (Array.isArray(d.sold) ? d.sold : []).filter((x) => x && x.name && +x.price > 0).slice(0, 200).map((x) => ({ name: String(x.name).slice(0, 80), price: +x.price, at: String(x.at || "") })),
+    sold: (Array.isArray(d.sold) ? d.sold : []).filter((x) => x && x.name && +x.price > 0).slice(0, 200).map((x) => Object.assign({ name: String(x.name).slice(0, 80), price: +x.price, at: String(x.at || "") }, +x.cost > 0 ? { cost: Math.round(+x.cost) } : null)),
     my: d.my && typeof d.my === "object" ? d.my : {},
+    cost: Object.fromEntries(Object.entries(d.cost && typeof d.cost === "object" ? d.cost : {}).filter(([k, v]) => typeof k === "string" && +v > 0).map(([k, v]) => [k, Math.round(+v)])),
   };
 }
 function changed() {
@@ -527,7 +547,26 @@ function render() {
   }
   const junk = vs.filter((v) => v.trash);
   if (junk.length || filter === "trash") chips.append(el("button", { class: "chip", "aria-pressed": String(filter === "trash"), title: "Crate items at their crate's floor that are not rare drops and not accessories: the ones to trade in for Aurora Stamps. A question mark means the crate's drop rates aren't saved yet.", text: "Trash NX " + junk.reduce((a, v) => a + v.h.qty, 0), onclick: () => { filter = "trash"; render(); } }));
-  const shown = vs.filter((v) => filter === "all" || (filter === "trash" ? v.trash : v.sig.key === filter)).sort((a, b) => (b.val == null ? -1 : b.val) - (a.val == null ? -1 : a.val));
+  const anyCost = vs.some((v) => v.cost);
+  if (sortBy === "gain" && !anyCost) { sortBy = "value"; sortDir = -1; }
+  const sorts = $("#sorts"); sorts.replaceChildren(el("span", { class: "lbl", text: "Sort" }));
+  const setSort = (by, dir) => { sortBy = by; sortDir = dir; try { localStorage.setItem("ksb.sort", JSON.stringify({ by, dir })); } catch (e) {} render(); };
+  for (const [k, label] of SORTS) {
+    if (k === "gain" && !anyCost) continue;
+    sorts.append(el("button", { class: "chip", "aria-pressed": String(sortBy === k), text: label, title: sortBy === k ? "Click again to reverse the order" : null, onclick: () => setSort(k, sortBy === k ? -sortDir : TEXT_SORT[k] ? 1 : -1) }));
+  }
+  sorts.append(el("button", { class: "chip dir", "aria-label": "Reverse the order", text: TEXT_SORT[sortBy] ? (sortDir > 0 ? "A to Z" : "Z to A") : (sortDir > 0 ? "Low to high" : "High to low"), onclick: () => setSort(sortBy, -sortDir) }));
+  const keyOf = (v) => sortBy === "price" ? v.p : sortBy === "move" ? v.day : sortBy === "gain" ? v.gain : sortBy === "name" ? v.h.name.toLowerCase() : sortBy === "crate" ? (v.c && v.c.c ? v.c.c : null) : v.val;
+  const byValue = (a, b) => (b.val == null ? -1 : b.val) - (a.val == null ? -1 : a.val) || a.h.name.localeCompare(b.h.name);
+  const shown = vs.filter((v) => filter === "all" || (filter === "trash" ? v.trash : v.sig.key === filter)).sort((a, b) => {
+    const x = keyOf(a), y = keyOf(b);
+    if (x == null || y == null) return (x == null) - (y == null) || byValue(a, b);      // items with nothing to sort on go last either way
+    return (typeof x === "string" ? x.localeCompare(y) : x - y) * sortDir || byValue(a, b);
+  });
+  // what the holdings with a cost are worth against what was paid for them
+  const paidFor = vs.filter((v) => v.cost && v.p != null), paid = paidFor.reduce((t, v) => t + v.cost * v.h.qty, 0), worth = paidFor.reduce((t, v) => t + v.p * v.h.qty, 0);
+  $("#gainStat").hidden = !paidFor.length;
+  if (paidFor.length) { const g = $("#gain"); g.textContent = (worth >= paid ? "+" : "−") + kfmt(Math.abs(worth - paid)); g.style.color = worth > paid ? "var(--up)" : worth < paid ? "var(--down)" : ""; g.title = "Paid " + full(paid) + " for " + paidFor.reduce((t, v) => t + v.h.qty, 0) + " items now worth " + full(worth) + " (" + pct(worth / paid - 1) + "). Items with no cost entered are left out."; }
   const rows = $("#rows"); rows.replaceChildren();
   if (!pf.holdings.length) rows.append(el("div", { class: "empty", text: "No holdings yet. Scan your inventory, import a portfolio file, or add items by name below." }));
   else if (!shown.length) rows.append(el("div", { class: "empty", text: "Nothing in this group." }));
@@ -544,7 +583,7 @@ function bucketColor(key) { const b = BUCKETS.find((x) => x.key === key); return
 const tiered = (slug) => !!(KSBMarket.crateStats()[(catalog[slug] || {}).c] || {}).common;
 function rowFor(v) {
   const h = v.h, c = v.c;
-  const sub = el("span", null, c && c.c ? el("i", { class: "tag", style: "font-style:normal", text: c.c }) : null, h.ok === false ? el("i", { class: "tag warn", style: "font-style:normal", text: h.slug ? "CONFIRM NAME" : "UNNAMED" }) : null, v.trash ? el("i", { class: "tag", style: "font-style:normal", text: tiered(h.slug) ? "TRASH" : "TRASH?" }) : null, (() => { const r = recentSales(v.pr); return r && Math.abs(r.gap) >= 0.05 ? el("i", { class: "tag " + (r.gap > 0 ? "hot" : "warn"), style: "font-style:normal", title: "The middle of the last " + r.n + " sales is " + kfmt(r.sold), text: "SELLING " + pct(r.gap) }) : null; })(), "×" + h.qty + (v.p != null && h.qty > 1 ? " · " + kfmt(v.val) + " total" : ""));
+  const sub = el("span", null, c && c.c ? el("i", { class: "tag", style: "font-style:normal", text: c.c }) : null, h.ok === false ? el("i", { class: "tag warn", style: "font-style:normal", text: h.slug ? "CONFIRM NAME" : "UNNAMED" }) : null, v.trash ? el("i", { class: "tag", style: "font-style:normal", text: tiered(h.slug) ? "TRASH" : "TRASH?" }) : null, (() => { const r = recentSales(v.pr); return r && Math.abs(r.gap) >= 0.05 ? el("i", { class: "tag " + (r.gap > 0 ? "hot" : "warn"), style: "font-style:normal", title: "The middle of the last " + r.n + " sales is " + kfmt(r.sold), text: "SELLING " + pct(r.gap) }) : null; })(), "×" + h.qty + (v.p != null && h.qty > 1 ? " · " + kfmt(v.val) + " total" : ""), v.gain != null ? el("span", { class: "paid delta " + (v.gain > 0 ? "up" : v.gain < 0 ? "down" : "flat"), title: "You paid " + full(v.cost) + " each", text: pct(v.gain) + " on " + kfmt(v.cost) }) : null);
   return el("button", { class: "row", "data-id": h.id, onclick: () => { sel = h.id; render(); if (window.matchMedia("(max-width:860px)").matches) $("#detail").scrollIntoView({ behavior: "smooth", block: "start" }); } },
     el("div", { class: "who" }, (h.icon || dictIcon(h.slug)) ? el("img", { class: "ico", src: h.icon || dictIcon(h.slug), alt: "" }) : null, el("div", { class: "nm" }, el("b", { text: h.name }), sub)),
     el("div", { class: "spark" }, spark(v.hist)),
@@ -601,6 +640,10 @@ function renderDetail(v) {
   const kv = el("div", { class: "kv" });
   const add = (k, val) => { if (val != null && val !== "") kv.append(el("div", null, el("span", { text: k }), el("b", { text: val }))); };
   add("You hold", "×" + h.qty + (v.val != null ? " · " + full(v.val) : ""));
+  if (v.cost) {
+    add("You paid", full(v.cost) + " each" + (h.qty > 1 ? " · " + full(v.cost * h.qty) : ""));
+    if (v.p != null) add("Against today's price", (v.p >= v.cost ? "+" : "−") + full(Math.abs(v.p - v.cost)) + " each (" + pct(v.gain) + ")" + (h.qty > 1 ? " · " + (v.p >= v.cost ? "+" : "−") + kfmt(Math.abs(v.p - v.cost) * h.qty) + " in all" : ""));
+  }
   add("Peak seen", v.peak ? full(v.peak) + (v.p ? " (" + pct(v.p / v.peak - 1) + ")" : "") : null);
   add("Sellers on tracker", v.pr && v.pr.s != null ? String(v.pr.s) : null);
   add("Trash NX", v.trash ? (tiered(h.slug) ? "Yes: at its crate's floor, not a rare drop, not an accessory" : "Probably: at its crate's floor, drop rate not checked yet") : null);
@@ -619,20 +662,30 @@ function renderDetail(v) {
   const soldIn = el("input", { class: "in sm", id: "soldPrice", inputmode: "numeric", value: v.p != null ? String(Math.round(v.p)) : "", "aria-label": "Sale price" });
   acts.append(el("div", { class: "line" }, el("label", { for: "soldPrice", text: "Sold one for" }), soldIn, el("button", { class: "btn pri", text: "Record sale", onclick: () => {
     const p = parseInt(String(soldIn.value).replace(/[^\d]/g, ""), 10); if (!p) { soldIn.focus(); return; }
-    pf.mesos = (pf.mesos || 0) + p; pf.sold = [{ name: h.name, price: p, at: todayStr() }].concat(pf.sold || []).slice(0, 200);
+    pf.mesos = (pf.mesos || 0) + p; pf.sold = [Object.assign({ name: h.name, price: p, at: todayStr() }, v.cost ? { cost: v.cost } : null)].concat(pf.sold || []).slice(0, 200);
     h.qty -= 1; if (h.qty <= 0) pf.holdings = pf.holdings.filter((x) => x.id !== h.id); changed();
   } })));
   if (h.slug) {
-    const myIn = el("input", { class: "in sm", id: "myPrice", inputmode: "numeric", placeholder: "in-game price", "aria-label": "Price you see in game" });
-    acts.append(el("div", { class: "line" }, el("label", { for: "myPrice", text: "My price" }), myIn, el("button", { class: "btn", text: "Use it", onclick: () => { const p = parseInt(String(myIn.value).replace(/[^\d]/g, ""), 10); if (!p) { myIn.focus(); return; } pf.my = pf.my || {}; pf.my[h.slug] = { p, at: new Date().toISOString() }; changed(); } })));
+    // what you paid for one copy; kept by item, so it survives a fresh scan
+    const paidIn = el("input", { class: "in sm", id: "paidEach", inputmode: "decimal", value: v.cost ? full(v.cost) : "", placeholder: "e.g. 650k", "aria-label": "What you paid for one", title: "If you bought copies at different prices, enter the average" });
+    const savePaid = () => { const t = paidIn.value.trim(), n = parseMesos(t); if (t && !n) { paidIn.focus(); paidIn.select(); return; } pf.cost = pf.cost || {}; if (n) pf.cost[h.slug] = n; else delete pf.cost[h.slug]; changed(); };
+    paidIn.addEventListener("keydown", (e) => { if (e.key === "Enter") savePaid(); });
+    acts.append(el("div", { class: "line" }, el("label", { for: "paidEach", text: "Paid each" }), paidIn, el("button", { class: "btn", text: v.cost ? "Update" : "Save", onclick: savePaid })));
   }
   const qtyIn = el("input", { class: "in xs", id: "qty", type: "number", min: "1", value: String(h.qty), "aria-label": "Quantity held" });
   qtyIn.addEventListener("change", () => { const q = Math.max(1, parseInt(qtyIn.value, 10) || 1); if (q !== h.qty) { h.qty = q; changed(); } });
   const nameIn = el("input", { class: "in", id: "rename", list: "names", value: h.slug ? h.name : "", placeholder: "Exact item name", "aria-label": "Item name", style: "flex:1" });
   const setName = () => { const n = nameIn.value.trim(); if (!n) { nameIn.focus(); return; } const hit = Object.keys(catalog).find((s) => catalog[s].n.toLowerCase() === n.toLowerCase()); h.slug = hit || slugify(n); h.name = hit ? catalog[hit].n : n; h.ok = true; changed(); };
-  acts.append(el("div", { class: "line" }, el("label", { for: "rename", text: "Name" }), nameIn, el("button", { class: "btn", text: h.ok === false ? "Confirm name" : "Rename", onclick: setName })));
   acts.append(el("div", { class: "line" }, el("label", { for: "qty", text: "Quantity" }), qtyIn, el("button", { class: "btn ghost", text: "Remove item", onclick: () => { pf.holdings = pf.holdings.filter((x) => x.id !== h.id); changed(); } })));
-  d.append(acts);
+  const more = el("details", null, el("summary", { text: h.ok === false ? "Name this item" : "Rename, or use your own price" })); if (h.ok === false) more.open = true;
+  if (h.slug) {
+    const myIn = el("input", { class: "in sm", id: "myPrice", inputmode: "numeric", placeholder: "in-game price", "aria-label": "Price you see in game" });
+    more.append(el("div", { class: "line" }, el("label", { for: "myPrice", text: "My price" }), myIn, el("button", { class: "btn", text: "Use it", onclick: () => { const p = parseInt(String(myIn.value).replace(/[^\d]/g, ""), 10); if (!p) { myIn.focus(); return; } pf.my = pf.my || {}; pf.my[h.slug] = { p, at: new Date().toISOString() }; changed(); } })));
+  }
+  more.append(el("div", { class: "line" }, el("label", { for: "rename", text: "Name" }), nameIn, el("button", { class: "btn", text: h.ok === false ? "Confirm name" : "Rename", onclick: setName })));
+  acts.append(more);
+  // the form sits right under the price, so it is in view without scrolling past the chart and the estimates
+  d.children[1].after(acts);
 }
 // Recent sales read from the item's own Cozy page. They count as fresh for 12 hours and need five sales.
 const spanStr = (m) => m < 90 ? "the last " + Math.max(1, Math.round(m)) + " minutes" : m < 2880 ? "the last " + Math.round(m / 60) + " hours" : "the last " + Math.round(m / 1440) + " days";
@@ -695,7 +748,7 @@ function renderSold() {
   const list = pf.sold || [];
   if (!list.length) { s.append(el("div", null, el("span", { style: "color:var(--ink2)", text: "Nothing recorded yet. Use Record sale on an item." }))); return; }
   s.append(el("div", null, el("b", { text: list.length + " sold" }), el("b", { text: full(list.reduce((a, x) => a + x.price, 0)) + " mesos" })));
-  for (const x of list.slice(0, 12)) s.append(el("div", null, el("span", { text: x.name + " · " + shortDate(x.at) }), el("span", { text: full(x.price) })));
+  for (const x of list.slice(0, 12)) s.append(el("div", null, el("span", { text: x.name + " · " + shortDate(x.at) }), el("span", null, full(x.price), x.cost ? el("span", { class: "paid delta " + (x.price > x.cost ? "up" : x.price < x.cost ? "down" : "flat"), title: "Paid " + full(x.cost), text: (x.price >= x.cost ? "+" : "−") + kfmt(Math.abs(x.price - x.cost)) }) : null)));
 }
 
 /* ---------- add by name ---------- */
@@ -726,7 +779,7 @@ $("#copyBtn").addEventListener("click", async () => {
 });
 
 /* ---------- update and reset ---------- */
-const BUILD = "2026-11-30 02:05 PT";
+const BUILD = "2026-11-30 02:35 PT";
 async function freshReload() {
   // Re-download every file past the browser's cache, then reload: the same result as a hard refresh.
   const files = ["./", "index.html", "scan.js", "scan-core.js", "market.js", "data/prices.json", "data/catalog.json", "data/icons.json"];

@@ -1,0 +1,94 @@
+#!/usr/bin/env python3
+"""Read Cozy Markets' Data API once and update the site's data files.
+
+Run by .github/workflows/cozy.yml four times a day, just after Cozy rebuilds its numbers (00:00, 06:00,
+12:00 and 18:00 UTC). The API is described at https://cozy.markets/developers. How this script keeps to
+its usage rules:
+
+  - One request per run, to /usual-prices. The saved ETag is sent back, so an unchanged file costs Cozy
+    nothing and changes nothing here. No retries: on any error the run ends and the next slot tries again.
+  - The key comes from the COZY_API_KEY environment variable (a repository secret). It is never printed,
+    written to a file, or sent anywhere but Cozy.
+  - Only the items this site tracks (data/catalog.json) are kept. Cozy's full file is never written to
+    disk or committed, because the rules ask that the whole data set not be shared for download.
+  - The site credits Cozy with a "Prices from Cozy Markets" link, using the attribution in the response.
+
+usage: COZY_API_KEY=... python3 scripts/cozy-api.py            (the real thing)
+       python3 scripts/cozy-api.py --file sample.json           (a saved response, for testing; no network)
+"""
+import sys, os, json, re, gzip, datetime, urllib.request, urllib.error
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+import store
+DATA = store.ROOT
+URL = "https://cozy.markets/trade-api/dev/v1/usual-prices"
+META = os.path.join(DATA, "cozy-meta.json")
+AGENT = "kerningstreetbets price refresh (+https://github.com/nathanshiaulam/kerningstreetbets)"
+
+def fetch(etag):
+    key = os.environ.get("COZY_API_KEY", "").strip()
+    if not key: sys.exit("COZY_API_KEY is not set. Add it as a repository secret (Settings > Secrets and variables > Actions).")
+    world = os.environ.get("COZY_WORLD", "").strip().lower()
+    req = urllib.request.Request(URL + ("?world=" + world if world else ""), headers={"Authorization": "Bearer " + key, "Accept-Encoding": "gzip", "User-Agent": AGENT})
+    if etag: req.add_header("If-None-Match", etag)
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            body = r.read()
+            if r.headers.get("Content-Encoding") == "gzip": body = gzip.decompress(body)
+            return json.loads(body), r.headers.get("ETag")
+    except urllib.error.HTTPError as e:
+        if e.code == 304: return None, etag
+        why = {401: "the key was not accepted (check the secret holds your newest key)", 403: "the app is no longer approved", 429: "too many requests this minute",
+               503: "Cozy's data is not ready yet"}.get(e.code, "unexpected answer")
+        sys.exit("Cozy answered %d: %s. Nothing was changed; the next scheduled run will try again." % (e.code, why))
+    except Exception as e:
+        sys.exit("Could not reach Cozy (%s). Nothing was changed." % type(e).__name__)
+
+def main():
+    meta = json.load(open(META)) if os.path.exists(META) else {}
+    if len(sys.argv) > 2 and sys.argv[1] == "--file": data, etag = json.load(open(sys.argv[2])), None
+    else: data, etag = fetch(meta.get("etag"))
+    if data is None: print("Cozy says nothing has changed since", meta.get("updated_at"), "- no files touched"); return
+    rows = data.get("items") or []
+    if data.get("source") != "Cozy Markets" or len(rows) < 100: sys.exit("The response does not look like the usual-prices file. Nothing was changed.")
+    C = json.load(open(os.path.join(DATA, "catalog.json"))); P = json.load(open(os.path.join(DATA, "prices.json")))
+    items, pr = C["items"], P["items"]
+    by_id = {r["item_id"]: r for r in rows}; by_name = {}
+    for r in rows: by_name.setdefault(r["name"].lower(), []).append(r)
+    now = datetime.datetime.now(datetime.timezone.utc); stamp = now.strftime("%Y-%m-%dT%H:%M:00Z"); tag = now.strftime("%y%m%d")
+    reads, missing, twins, moves, compare = {}, [], [], [], []
+    for slug, c in items.items():
+        r = by_id.get(c.get("id"))
+        if not r:
+            same = by_name.get(c["n"].lower(), [])
+            if len(same) > 1: twins.append(c["n"]); continue      # two items share the name (men's and women's): needs an id set by hand
+            if not same: missing.append(c["n"]); continue
+            r = same[0]; c["id"] = r["item_id"]
+        if not (r.get("usual") or 0) > 0: continue
+        q = pr.setdefault(slug, {}); old = q.get("p"); p = int(r["usual"])
+        if old and q.get("t"): moves.append((p / old - 1, c["n"], old, p))
+        if q.get("sd") is not None and len(compare) < 400: compare.append((q.get("sd"), r.get("sales")))
+        pts = dict(x.split(":") for x in q.get("h", "").split()) if q.get("h") else {}
+        pts[tag] = str(p); q["h"] = " ".join("%s:%s" % kv for kv in sorted(pts.items())[-45:])
+        q.update({"p": p, "t": stamp, "l": int(r.get("listings") or 0), "sd": int(r.get("sales") or 0), "b": r.get("basis"), "w": r.get("window")})
+        reads[slug] = (p, q["l"], q["sd"])
+    P["asOf"] = stamp; P["cozy"] = stamp
+    P["source"] = "Cozy Markets usual prices (Data API, made %s); tracker sale records alongside" % (data.get("updated_at") or "")[:16]
+    P["credit"] = {"text": "Prices from Cozy Markets", "url": "https://cozy.markets", "made": data.get("updated_at"), "next": data.get("next_update_at"), "world": data.get("world")}
+    json.dump(C, open(os.path.join(DATA, "catalog.json"), "w"), separators=(",", ":")); json.dump(P, open(os.path.join(DATA, "prices.json"), "w"), separators=(",", ":"))
+    store.record_lists(stamp, reads)
+    if etag is not None or not meta:
+        json.dump({"etag": etag, "updated_at": data.get("updated_at"), "next_update_at": data.get("next_update_at"), "world": data.get("world"), "in_file": len(rows), "kept": len(reads), "read_at": stamp},
+                  open(META, "w"), separators=(",", ":"))
+    moves.sort()
+    print("Cozy file made %s, world %s: %d items in it, %d kept for this site" % (data.get("updated_at"), data.get("world"), len(rows), len(reads)))
+    print("prices: %d down, %d up, %d unchanged" % (sum(1 for m in moves if m[0] <= -0.005), sum(1 for m in moves if m[0] >= 0.005), sum(1 for m in moves if abs(m[0]) < 0.005)))
+    for m in moves[:5] + moves[::-1][:5]:
+        if abs(m[0]) >= 0.05: print("  %s %d -> %d (%+.0f%%)" % (m[1], m[2], m[3], m[0] * 100))
+    if compare:
+        lower = sum(1 for a, b in compare if b is not None and b < a)
+        print("sales counts against the last saved ones: %d of %d are lower (many lower means Cozy's count is a moving week, not a running total)" % (lower, len(compare)))
+    if missing: print("not in Cozy's file (%d): %s" % (len(missing), ", ".join(sorted(missing)[:40])))
+    if twins: print("name shared by two Cozy items, skipped (%d): %s" % (len(twins), ", ".join(sorted(twins)[:40])))
+
+if __name__ == "__main__":
+    main()

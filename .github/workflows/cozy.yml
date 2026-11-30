@@ -1,0 +1,32 @@
+name: Cozy prices
+# Reads Cozy Markets' Data API (https://cozy.markets/developers) four times a day, 20 minutes after Cozy
+# rebuilds its numbers. One request per run. The key is the repository secret COZY_API_KEY.
+on:
+  schedule:
+    - cron: "20 0,6,12,18 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: prices
+  cancel-in-progress: false
+jobs:
+  cozy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+      - name: Read Cozy and update the data files
+        env:
+          COZY_API_KEY: ${{ secrets.COZY_API_KEY }}
+          COZY_WORLD: ${{ vars.COZY_WORLD }}
+        run: python3 scripts/cozy-api.py
+      - name: Commit and push
+        run: |
+          git config user.name "price-refresh"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A data
+          if git diff --cached --quiet; then echo "::notice title=Cozy::Nothing changed"; exit 0; fi
+          git commit -q -m "Cozy prices"
+          git push -q || { git pull -q --rebase && git push -q; }
+          echo "::notice title=Cozy::Committed fresh prices"

@@ -5,7 +5,7 @@ A portfolio tracker for MapleStory Classic World cash items: what you hold, what
 - `index.html` is the portfolio app. It is served by GitHub Pages.
 - `data/prices.json` holds the latest price and a short history per item. `data/catalog.json` holds item names, crates, and the sell plan for each.
 - `scripts/refresh-prices.mjs` refreshes prices from a public tracker on a schedule (`.github/workflows/prices.yml`) and writes `data/refresh-log.json` so each run can be checked.
-- Prices marked with a `t` field were read by hand from Cozy Market and are kept for 18 hours before the tracker may replace them.
+- Prices marked with a `t` field came from Cozy Markets and are kept for 18 hours before the tracker may replace them.
 
 ## Market rules
 
@@ -42,7 +42,7 @@ The item panel has an **Asking price** block: a slider from 15% under today's pr
 
 Some items also carry recent sales read from their own Cozy page (`sh` in `data/prices.json`, merged by `scripts/merge-sold.py`): the last sale, the middle and range of the last dozen sales, and the middle and cheapest listing. For 12 hours after a read, the item panel shows them, the row is tagged when recent sales run 5% or more away from the usual price, and the asking-price slider is centred on the recent sales instead of the usual price.
 
-The header shows when Cozy prices were last read (`cozy` in `data/prices.json`, set by `scripts/merge-cozy.py`). Cozy is read through the owner's own browser, on request and by a scheduled wake-up every six hours while that browser is running; nothing in this repo reads Cozy. The tracker job runs every three hours.
+The header shows when Cozy prices were last read (`cozy` in `data/prices.json`) beside a "Prices from Cozy Markets" link. They come from Cozy's [Data API](https://cozy.markets/developers): `.github/workflows/cozy.yml` runs `scripts/cozy-api.py` at 00:20, 06:20, 12:20 and 18:20 UTC, twenty minutes after Cozy rebuilds its numbers, and can be started by hand from the Actions tab. Each run makes one request, sends back the saved ETag so an unchanged file costs nothing, and never retries. The key is the repository secret `COZY_API_KEY` and is never written anywhere. Only the items in `data/catalog.json` are kept; Cozy's full file is not saved or committed, in line with its usage rules. Nothing reads Cozy's web pages automatically.
 
 Buy levels (`buy` in the catalog) are hand-set for a short watch list and each note says when its level was set. An item at or under its level shows under "In its buy zone"; the rest show under "Above its buy level" with the gap. The levels follow one rule: for a price that is holding, the level is the bottom of the middle half of recent sales (`q`), so a buy there beats three in four recent buyers. For a price that fell 3% or more since the previous day, the level sits two more days of that daily drop below today's price, so an item is never in its zone only because it is falling. Levels go stale within a day or two in a moving market and need resetting after a fresh price read.
 
@@ -52,10 +52,10 @@ Holdings tagged TRASH are crate items to trade in for Aurora Stamps without regr
 
 Every read of Cozy Market is kept in flat JSON files, written by `scripts/store.py`:
 
-- `data/recent.json` holds each read from the last 4 days as it was taken: the usual price and Cozy's running "listed" and "sold" totals from the crate lists, and the sale-price summary from an item's own page when that was read.
+- `data/recent.json` holds each read from the last 4 days as it was taken: the usual price and Cozy's "listings" and "sales" counts.
 - `data/history/YYYY-MM.json` holds one value per item per day (last price, the two running totals, and the middle and quartiles of sale prices), for about four months. Older months are deleted.
 
-Because the totals are running counts, the difference between two reads is the exact number sold and listed in between. `scripts/query.py` answers the usual questions from these files in a few lines each:
+When the counts only grow between two reads, their difference is what was sold and listed in between. `scripts/query.py` answers the usual questions from these files in a few lines each:
 
 ```
 python3 scripts/query.py status
@@ -68,4 +68,4 @@ python3 scripts/query.py gaps
 python3 scripts/query.py crates
 ```
 
-`scripts/merge-cozy.py <folder> [time]` merges crate lists typed into a folder; `scripts/merge-collect.py <file>` merges a single text file that holds lists, item ids and item pages together. Both feed the store. Item-page summaries are shown on the site for 30 hours after they were read.
+`scripts/cozy-api.py` feeds the store on every run. `scripts/merge-cozy.py <folder> [time]` does the same for crate lists typed in by hand.

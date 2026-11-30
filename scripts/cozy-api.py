@@ -9,8 +9,10 @@ its usage rules:
     nothing and changes nothing here. No retries: on any error the run ends and the next slot tries again.
   - The key comes from the COZY_API_KEY environment variable (a repository secret). It is never printed,
     written to a file, or sent anywhere but Cozy.
-  - Only the items this site tracks (data/catalog.json) are kept. Cozy's full file is never written to
-    disk or committed, because the rules ask that the whole data set not be shared for download.
+  - Only the items this site tracks are kept: the cash items in data/catalog.json, plus upgrade scrolls,
+    throwing stars and cash-shop items, picked out by the game's own item id (KINDS below). Equips and
+    everything else are dropped. Cozy's full file is never written to disk or committed, because the
+    rules ask that the whole data set not be shared for download.
   - The site credits Cozy with a "Prices from Cozy Markets" link, using the attribution in the response.
 
 usage: COZY_API_KEY=... python3 scripts/cozy-api.py            (the real thing)
@@ -22,6 +24,8 @@ import store
 DATA = store.ROOT
 URL = "https://cozy.markets/trade-api/dev/v1/usual-prices"
 META = os.path.join(DATA, "cozy-meta.json")
+# Kinds of item added to the catalog on sight, by the game's item id: [first id, one past the last, kind, label]
+KINDS = [(2040000, 2050000, "scroll", "Scroll"), (2070000, 2080000, "star", "Throwing star"), (5000000, 6000000, "shop", "Cash shop")]
 AGENT = "kerningstreetbets price refresh (+https://github.com/nathanshiaulam/kerningstreetbets)"
 
 def fetch(etag):
@@ -55,7 +59,17 @@ def main():
     by_id = {r["item_id"]: r for r in rows}; by_name = {}
     for r in rows: by_name.setdefault(r["name"].lower(), []).append(r)
     now = datetime.datetime.now(datetime.timezone.utc); stamp = now.strftime("%Y-%m-%dT%H:%M:00Z"); tag = now.strftime("%y%m%d")
-    reads, missing, twins, moves, compare = {}, [], [], [], []
+    reads, missing, twins, moves = {}, [], [], []
+    # scrolls, stars and cash-shop items join the catalog the first time Cozy lists them
+    slugify = lambda t: re.sub(r"^-|-$", "", re.sub(r"[^a-z0-9]+", "-", t.lower()))
+    have = {c.get("id") for c in items.values()}; names = {c["n"].lower() for c in items.values()}; added = {}
+    for r in rows:
+        g = r.get("game_id")
+        kind = next((k for k in KINDS if g is not None and k[0] <= g < k[1]), None)
+        if not kind or r["item_id"] in have or r["name"].lower() in names: continue
+        slug = slugify(r["name"]) + ("-" + r["gender"] if r.get("gender") else "")
+        if not slug or slug in items: slug = (slug or "item") + "-" + str(r["item_id"])
+        items[slug] = {"n": r["name"], "k": kind[2], "f": kind[3], "id": r["item_id"]}; added[kind[2]] = added.get(kind[2], 0) + 1
     for slug, c in items.items():
         r = by_id.get(c.get("id"))
         if not r:
@@ -63,10 +77,13 @@ def main():
             if len(same) > 1: twins.append(c["n"]); continue      # two items share the name (men's and women's): needs an id set by hand
             if not same: missing.append(c["n"]); continue
             r = same[0]; c["id"] = r["item_id"]
+        g = r.get("game_id")
+        if not c.get("k") and not c.get("c"):                      # a cash item already in the catalog: note its kind
+            kind = next((k for k in KINDS if g is not None and k[0] <= g < k[1]), None)
+            if kind: c["k"] = kind[2]; c.setdefault("f", kind[3])
         if not (r.get("usual") or 0) > 0: continue
         q = pr.setdefault(slug, {}); old = q.get("p"); p = int(r["usual"])
         if old and q.get("t"): moves.append((p / old - 1, c["n"], old, p))
-        if q.get("sd") is not None and len(compare) < 400: compare.append((q.get("sd"), r.get("sales")))
         pts = dict(x.split(":") for x in q.get("h", "").split()) if q.get("h") else {}
         pts[tag] = str(p); q["h"] = " ".join("%s:%s" % kv for kv in sorted(pts.items())[-45:])
         q.update({"p": p, "t": stamp, "l": int(r.get("listings") or 0), "sd": int(r.get("sales") or 0), "b": r.get("basis"), "w": r.get("window")})
@@ -75,18 +92,18 @@ def main():
     P["source"] = "Cozy Markets usual prices (Data API, made %s); tracker sale records alongside" % (data.get("updated_at") or "")[:16]
     P["credit"] = {"text": "Prices from Cozy Markets", "url": "https://cozy.markets", "made": data.get("updated_at"), "next": data.get("next_update_at"), "world": data.get("world")}
     json.dump(C, open(os.path.join(DATA, "catalog.json"), "w"), separators=(",", ":")); json.dump(P, open(os.path.join(DATA, "prices.json"), "w"), separators=(",", ":"))
-    store.record_lists(stamp, reads)
+    store.record_lists(stamp, reads, weekly=True)
     if etag is not None or not meta:
         json.dump({"etag": etag, "updated_at": data.get("updated_at"), "next_update_at": data.get("next_update_at"), "world": data.get("world"), "in_file": len(rows), "kept": len(reads), "read_at": stamp},
                   open(META, "w"), separators=(",", ":"))
     moves.sort()
     print("Cozy file made %s, world %s: %d items in it, %d kept for this site" % (data.get("updated_at"), data.get("world"), len(rows), len(reads)))
+    kinds = {}
+    for slug in reads: kinds[items[slug].get("k") or ("crate" if items[slug].get("c") else "cash")] = kinds.get(items[slug].get("k") or ("crate" if items[slug].get("c") else "cash"), 0) + 1
+    print("kept by kind:", ", ".join("%s %d" % kv for kv in sorted(kinds.items())), "| new to the catalog:", added or "none")
     print("prices: %d down, %d up, %d unchanged" % (sum(1 for m in moves if m[0] <= -0.005), sum(1 for m in moves if m[0] >= 0.005), sum(1 for m in moves if abs(m[0]) < 0.005)))
     for m in moves[:5] + moves[::-1][:5]:
         if abs(m[0]) >= 0.05: print("  %s %d -> %d (%+.0f%%)" % (m[1], m[2], m[3], m[0] * 100))
-    if compare:
-        lower = sum(1 for a, b in compare if b is not None and b < a)
-        print("sales counts against the last saved ones: %d of %d are lower (many lower means Cozy's count is a moving week, not a running total)" % (lower, len(compare)))
     if missing: print("not in Cozy's file (%d): %s" % (len(missing), ", ".join(sorted(missing)[:40])))
     if twins: print("name shared by two Cozy items, skipped (%d): %s" % (len(twins), ", ".join(sorted(twins)[:40])))
 

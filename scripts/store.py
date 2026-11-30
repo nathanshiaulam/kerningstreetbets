@@ -5,8 +5,9 @@
       lists.items[slug]  = [[t, price, listed, sold], ...]        one row per read of Cozy's crate lists
       sales.items[slug]  = [[t, usual, low, ask, high, last, n, mid, q1, q3, min, max, span, newest, c60, c360, c1440], ...]
                                                                   one row per read of the item's own page
-      t is minutes since 1970 (UTC). "listed" and "sold" are Cozy's running totals, so the difference
-      between two reads is how many were listed and sold in between.
+      t is minutes since 1970 (UTC). From the time in "api_from" on, "listed" and "sold" are Cozy's Data API
+      counts of listings and sales seen over the past week. Before it they are running totals typed from
+      the site's lists, where the difference between two reads is what was listed and sold in between.
 
   data/history/YYYY-MM.json   one value per item per day, kept for about four months
       days = ["2026-11-28", ...]   items[slug] = { p, l, sd, m, q1, q3 }, each a list lined up with days
@@ -82,9 +83,11 @@ def _save(months, R):
     files = sorted(glob.glob(os.path.join(HIST, "*.json")))
     for old in files[:-KEEP_MONTHS]: os.remove(old)
 
-def record_lists(stamp, rows):
-    """rows = {slug: (price, listed, sold)} from one read of the crate lists."""
+def record_lists(stamp, rows, weekly=False):
+    """rows = {slug: (price, listed, sold)} from one read. weekly=True marks a read from Cozy's Data API,
+    whose two counts cover the past week; earlier reads, typed from the site's lists, held running totals."""
     t = minutes(stamp); day = day_of(t); R = load_recent(); months = {day[:7]: load_month(day[:7])}
+    if weekly and not R.get("api_from"): R["api_from"] = t
     for slug, (p, l, sd) in rows.items():
         seq = R["lists"]["items"].setdefault(slug, [])
         if seq and seq[-1][0] >= t:

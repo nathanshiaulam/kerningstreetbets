@@ -42,7 +42,7 @@ The item panel has an **Asking price** block: a slider from 15% under today's pr
 
 Some items also carry recent sales read from their own Cozy page (`sh` in `data/prices.json`, merged by `scripts/merge-sold.py`): the last sale, the middle and range of the last dozen sales, and the middle and cheapest listing. For 12 hours after a read, the item panel shows them, the row is tagged when recent sales run 5% or more away from the usual price, and the asking-price slider is centred on the recent sales instead of the usual price.
 
-The header shows when Cozy prices were last read (`cozy` in `data/prices.json`) beside a "Prices from Cozy Markets" link. They come from Cozy's [Data API](https://cozy.markets/developers): `.github/workflows/cozy.yml` runs `scripts/cozy-api.py` at 00:20, 06:20, 12:20 and 18:20 UTC, twenty minutes after Cozy rebuilds its numbers, and can be started by hand from the Actions tab. Each run makes one request, sends back the saved ETag so an unchanged file costs nothing, and never retries. The key is the repository secret `COZY_API_KEY` and is never written anywhere. Only the items in `data/catalog.json` are kept; Cozy's full file is not saved or committed, in line with its usage rules. Nothing reads Cozy's web pages automatically.
+The header shows when Cozy prices were last read (`cozy` in `data/prices.json`) beside a "Prices from Cozy Markets" link. They come from Cozy's [Data API](https://cozy.markets/developers): `.github/workflows/cozy.yml` runs `scripts/cozy-api.py` at 00:20, 06:20, 12:20 and 18:20 UTC, twenty minutes after Cozy rebuilds its numbers, and can be started by hand from the Actions tab. Each run makes one request, sends back the saved ETag so an unchanged file costs nothing, and never retries. The key is the repository secret `COZY_API_KEY` and is never written anywhere. Only tracked items are kept: the cash items in `data/catalog.json`, plus upgrade scrolls, throwing stars and cash-shop items, which join the catalog by the game's item id (`k` is `scroll`, `star` or `shop`). Equips and everything else are dropped, and Cozy's full file is not saved or committed, in line with its usage rules. Nothing reads Cozy's web pages automatically.
 
 Buy levels (`buy` in the catalog) are hand-set for a short watch list and each note says when its level was set. An item at or under its level shows under "In its buy zone"; the rest show under "Above its buy level" with the gap. The levels follow one rule: for a price that is holding, the level is the bottom of the middle half of recent sales (`q`), so a buy there beats three in four recent buyers. For a price that fell 3% or more since the previous day, the level sits two more days of that daily drop below today's price, so an item is never in its zone only because it is falling. Levels go stale within a day or two in a moving market and need resetting after a fresh price read.
 
@@ -63,6 +63,7 @@ python3 scripts/query.py item "Tania Sword"
 python3 scripts/query.py names "Tania Sword, Angel Halo"
 python3 scripts/query.py movers --hours 24
 python3 scripts/query.py fast --crate TANIA
+python3 scripts/query.py movers --kind scroll
 python3 scripts/query.py demand
 python3 scripts/query.py gaps
 python3 scripts/query.py crates

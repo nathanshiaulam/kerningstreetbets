@@ -40,6 +40,7 @@ if (process.argv[1] && process.argv[1].endsWith("build-icons.mjs")) {
     const byName = new Map(), bySlug = new Map();
     for (const it of market.items || []) { byName.set(norm(it.n), it); bySlug.set(it.s, it); }
     for (const [slug, c] of Object.entries(catalog.items)) {
+      if (c.k === "scroll" || c.k === "star") continue;      // the scanner reads the cash inventory only
       if (icons.items[slug]) { log.skipped++; continue; }
       const it = bySlug.get(slug) || byName.get(norm(c.n)), ts = it ? it.s : slug;
       try {

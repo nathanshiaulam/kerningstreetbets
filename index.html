@@ -231,6 +231,8 @@ details.tbl td{padding:3px 0;border-top:1px solid var(--line)} details.tbl td:la
 .pf-chart .chart svg{max-height:220px}
 .auto{margin-top:6px;font-size:12px;color:var(--ink2)}
 .foot{font-size:12px;color:#e9e6dc;background:rgba(17,17,20,.86);border:2px solid #000;padding:10px 14px;max-width:80ch}
+.foot a{color:#ffd21f;font-weight:700;text-underline-offset:2px}
+.kv b a{color:inherit;text-underline-offset:2px}
 @media (prefers-reduced-motion:no-preference){.dot.live{animation:pulse 2.4s ease-in-out infinite}@keyframes pulse{50%{opacity:.45}}}
 </style>
 </head>
@@ -371,7 +373,7 @@ details.tbl td{padding:3px 0;border-top:1px solid var(--line)} details.tbl td:la
       <div class="sold" id="sold"></div>
     </section>
   </div>
-  <p class="foot" id="foot">Prices are Cozy Market usual prices where marked and tracker sale medians otherwise, so the price in a shop right now can differ. Signals follow the levels and dates saved for each item. Check the in-game price before you list. Not affiliated with Nexon or Cozy Market.</p>
+  <p class="foot" id="foot"><a href="https://cozy.markets" target="_blank" rel="noopener">Prices from Cozy Markets</a>, read four times a day through its Data API, with sale records from the <a href="https://maplestory-classic.com" target="_blank" rel="noopener">MapleStory Classic tracker</a> alongside. Kerning Street Bets is an independent fan project. It is not Cozy Markets, and it is not made, run or endorsed by Cozy Markets or Nexon. Prices are estimates worked out from player shops, so the price in a shop right now can differ. Signals follow the levels and dates saved for each item. Check the in-game price before you list.</p>
 </div>
 
 <script src="market.js"></script>
@@ -491,8 +493,13 @@ function changed() {
 function setStatus(t, live) { $("#statusText").textContent = t; $("#liveDot").classList.toggle("live", !!live); }
 const timeStr = (iso) => { const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); };
 const agoStr = (h) => h < 1 / 60 ? "just now" : h < 1 ? Math.round(h * 60) + " min ago" : h < 48 ? Math.round(h) + (Math.round(h) === 1 ? " hour ago" : " hours ago") : Math.round(h / 24) + " days ago";
-// Cozy prices are read by hand, with no schedule, and each one stands for 18 hours before the tracker's
-// sale median takes over, so the top of the page says when that read was.
+// Cozy prices come from Cozy Markets' Data API four times a day, and each one stands for 18 hours before the
+// tracker's sale median takes over, so the top of the page says when that read was and credits Cozy.
+// A price's source links to the item's own page on Cozy Markets, which is the link back Cozy asks for.
+function cozySource(slug, t) {
+  const id = (catalog[slug] || {}).id;
+  return el("span", null, el("a", { href: id ? "https://cozy.markets/items/" + id : "https://cozy.markets", target: "_blank", rel: "noopener", text: "Cozy Markets" }), ", " + timeStr(t));
+}
 function priceStatus() {
   if (!prices.asOf) return setStatus("No prices loaded yet", false);
   const age = (Date.now() - new Date(prices.asOf).getTime()) / 36e5;
@@ -638,7 +645,7 @@ function renderDetail(v) {
   }
   if (v.sig.why || h.desc) d.append(el("div", { class: "why" }, el("b", { text: v.sig.label }), v.sig.why || "", v.sig.auto ? el("div", { class: "auto", text: "Automatic signal from crate dates and price history, not a hand-checked call." }) : null, h.desc ? el("div", { style: "margin-top:4px;color:var(--ink2)", text: "From your screenshot: " + h.desc }) : null));
   const kv = el("div", { class: "kv" });
-  const add = (k, val) => { if (val != null && val !== "") kv.append(el("div", null, el("span", { text: k }), el("b", { text: val }))); };
+  const add = (k, val) => { if (val != null && val !== "") kv.append(el("div", null, el("span", { text: k }), typeof val === "string" ? el("b", { text: val }) : el("b", null, val))); };
   add("You hold", "×" + h.qty + (v.val != null ? " · " + full(v.val) : ""));
   if (v.cost) {
     add("You paid", full(v.cost) + " each" + (h.qty > 1 ? " · " + full(v.cost * h.qty) : ""));
@@ -653,7 +660,7 @@ function renderDetail(v) {
     add("Recent sales", "middle " + kfmt(rs.sold) + " of " + rs.n + " (" + kfmt(rs.soldLo) + " to " + kfmt(rs.soldHi) + ", " + spanStr(rs.span) + ")" + (Math.abs(rs.gap) >= 0.05 ? " · " + pct(rs.gap) + " against the usual price" : ""));
     add("Shops asking", rs.ask ? "middle " + kfmt(rs.ask) + ", cheapest " + kfmt(rs.askLo) : null);
   }
-  add("Price source", v.p == null ? null : v.mine ? "Your in-game price" : v.pr && v.pr.t ? "Cozy Market, " + timeStr(v.pr.t) : "Tracker sale median");
+  add("Price source", v.p == null ? null : v.mine ? "Your in-game price" : v.pr && v.pr.t ? cozySource(h.slug, v.pr.t) : "Tracker sale median");
   if (c) { add("Supply ends", c.e ? shortDate(c.e) : null); add("Buy at or below", c.buy ? full(c.buy) : null); add("Sell at or above", c.sell ? full(c.sell) : null); add("Review by", c.reviewBy ? shortDate(c.reviewBy) + " · floor " + kfmt(c.floor) : null); }
   d.append(kv);
   const ask = h.slug && v.p != null ? askBlock(v) : null; if (ask) d.append(ask);
@@ -723,7 +730,7 @@ function askBlock(v) {
     el("div", { class: "ask-head" }, out, rel), range,
     el("div", { class: "ask-presets" }, el("span", { class: "ask-pl", text: "Even chance of selling" }), preset("In a day:", quick), preset("In 3 days:", mid), preset("In a week:", patient), preset("Today's price:", nice(m.p0))),
     el("div", { class: "kv ask-kv" }, el("div", null, el("span", { text: "Sales at this price or higher" }), sShare), el("div", null, el("span", { text: "Half sell within" }), sWait), el("div", { class: "wide" }, el("span", { text: "Chance it has sold after" }), sChance)),
-    el("p", { class: "ask-note", text: (rs ? "Centred on the middle of the last " + rs.n + " sales (" + kfmt(rs.sold) + "), read from Cozy " + agoStr(rs.age) + ", not on the usual price of " + kfmt(v.p) + ". " : "") + "An estimate for one copy, not a promise. Cozy has seen " + full(m.listed) + " listings of this and " + full(m.sold) + " sales, so about " + (m.rate < 0.1 ? (m.rate * 100).toFixed(1) : Math.round(m.rate * 100)) + "% of listings sell: most shops ask more than buyers pay. A listing at the top of the usual sale range (" + kfmt(m.hi) + ") is given that chance per day, and a lower or higher price moves it the way recent sale prices are spread" + (m.perDay ? " (tracker: about " + (m.perDay >= 10 ? Math.round(m.perDay) : m.perDay) + " sales a day, middle half " + kfmt(m.lo) + " to " + kfmt(m.hi) + ")" : "") + ". Read the wait as rough." + (falling ? " A falling price also leaves a fixed ask behind, which makes real waits longer." : "") }));
+    el("p", { class: "ask-note", text: (rs ? "Centred on the middle of the last " + rs.n + " sales (" + kfmt(rs.sold) + "), read from Cozy Markets " + agoStr(rs.age) + ", not on the usual price of " + kfmt(v.p) + ". " : "") + "An estimate for one copy, not a promise. Cozy has seen " + full(m.listed) + " listings of this and " + full(m.sold) + " sales, so about " + (m.rate < 0.1 ? (m.rate * 100).toFixed(1) : Math.round(m.rate * 100)) + "% of listings sell: most shops ask more than buyers pay. A listing at the top of the usual sale range (" + kfmt(m.hi) + ") is given that chance per day, and a lower or higher price moves it the way recent sale prices are spread" + (m.perDay ? " (tracker: about " + (m.perDay >= 10 ? Math.round(m.perDay) : m.perDay) + " sales a day, middle half " + kfmt(m.lo) + " to " + kfmt(m.hi) + ")" : "") + ". Read the wait as rough." + (falling ? " A falling price also leaves a fixed ask behind, which makes real waits longer." : "") }));
   set(rec);
   return box;
 }
@@ -779,7 +786,7 @@ $("#copyBtn").addEventListener("click", async () => {
 });
 
 /* ---------- update and reset ---------- */
-const BUILD = "2026-11-30 10:30 PT";
+const BUILD = "2026-11-30 12:00 PT";
 async function freshReload() {
   // Re-download every file past the browser's cache, then reload: the same result as a hard refresh.
   const files = ["./", "index.html", "scan.js", "scan-core.js", "market.js", "data/prices.json", "data/catalog.json", "data/icons.json"];
@@ -871,7 +878,7 @@ function sits(v) {
     + (prices.tracker && prices.tracker.updatedAt ? " Market tracker, " + shortDate(prices.tracker.updatedAt) + "." : "")]);
   const sh = pr.sh;
   if (sh) out.push(["Asked against paid", "Shops were asking about " + kfmt(sh.ask) + ", the cheapest " + kfmt(sh.askLo) + ". The last " + sh.n + " sales went for " + kfmt(sh.soldLo) + " to " + kfmt(sh.soldHi) + ", mostly around " + kfmt(sh.sold)
-    + ". " + (sh.ask >= sh.sold ? "That puts asking prices " + Math.round((sh.ask / sh.sold - 1) * 100) + "% above what buyers paid." : "The middle listing is below what buyers just paid, which usually means cheap listings are stale or about to be bought.") + " Read from Cozy Market, " + timeStr(sh.t) + "."]);
+    + ". " + (sh.ask >= sh.sold ? "That puts asking prices " + Math.round((sh.ask / sh.sold - 1) * 100) + "% above what buyers paid." : "The middle listing is below what buyers just paid, which usually means cheap listings are stale or about to be bought.") + " Read from Cozy Markets, " + timeStr(sh.t) + "."]);
   else if (pr.q && p > pr.q[1] * 1.03) out.push(["Asked against paid", "The usual shop price (" + kfmt(p) + ") is above where sales have landed (" + kfmt(pr.q[0]) + " to " + kfmt(pr.q[1]) + "), so shops are asking more than buyers have been paying."]);
   return out;
 }
@@ -901,11 +908,11 @@ function renderLookup() {
   for (const [k, t] of sits(v)) facts.append(el("div", { class: "fact" }, el("b", { text: k }), el("span", { text: t })));
   body.append(facts);
   const kv = el("div", { class: "kv" });
-  const add = (k, val) => { if (val != null && val !== "") kv.append(el("div", null, el("span", { text: k }), el("b", { text: val }))); };
+  const add = (k, val) => { if (val != null && val !== "") kv.append(el("div", null, el("span", { text: k }), typeof val === "string" ? el("b", { text: val }) : el("b", null, val))); };
   const held = pf.holdings.find((h) => h.slug === slug);
   add("If you hold one", v.sig.label + (c.sell ? " · sell at " + kfmt(c.sell) : ""));
   add("You hold", held ? "×" + held.qty : "None");
-  add("Price source", pr.t ? "Cozy Market, " + timeStr(pr.t) : "Tracker sale median");
+  add("Price source", pr.t ? cozySource(slug, pr.t) : "Tracker sale median");
   add("Shops seen selling it", pr.s != null ? String(pr.s) : null);
   body.append(kv);
 }

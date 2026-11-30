@@ -32,7 +32,7 @@ A portfolio tracker for MapleStory Classic World cash items: what you hold, what
 
 Your portfolio is stored in your browser, not in this repository. Use Export in the app to back it up.
 
-Fan project. Not affiliated with Nexon, Cozy Market, or any tracker.
+Prices from [Cozy Markets](https://cozy.markets), with sale records from the MapleStory Classic tracker. This is an independent fan project: it is not Cozy Markets, and it is not made, run or endorsed by Cozy Markets, Nexon or any tracker.
 
 ## Where an item sits
 
@@ -50,7 +50,7 @@ Holdings tagged TRASH are crate items to trade in for Aurora Stamps without regr
 
 ## Price store
 
-Every read of Cozy Market is kept in flat JSON files, written by `scripts/store.py`:
+Every read of Cozy Markets is kept in flat JSON files, written by `scripts/store.py`:
 
 - `data/recent.json` holds each read from the last 4 days as it was taken: the usual price and Cozy's "listings" and "sales" counts.
 - `data/history/YYYY-MM.json` holds one value per item per day (last price, the two running totals, and the middle and quartiles of sale prices), for about four months. Older months are deleted.

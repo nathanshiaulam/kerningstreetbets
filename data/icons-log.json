@@ -1,12 +1,8 @@
 {
- "ranAt": "2026-11-27T04:20:40.718Z",
- "added": 7,
- "skipped": 374,
+ "ranAt": "2026-11-30T10:12:41.134Z",
+ "added": 3,
+ "skipped": 381,
  "failed": [
-  [
-   "elizabeth-gloves",
-   404
-  ],
   [
    "black-hit-me-shirt",
    404
@@ -29,35 +25,32 @@
   ]
  ],
  "sizes": {
-  "28x28": 1,
-  "30x34": 1,
-  "34x30": 1,
-  "26x32": 2,
-  "34x33": 1,
-  "38x38": 1
+  "30x32": 1,
+  "31x34": 1,
+  "29x30": 1
  },
  "samples": [
   [
-   "80-s-knit-pullover",
-   28,
-   28,
+   "elizabeth-gloves",
+   30,
+   32,
    1,
    [
     0,
     0,
-    27,
-    27
+    29,
+    31
    ],
    [
-    28,
-    28,
+    30,
+    32,
     "webp",
     true
    ]
   ],
   [
-   "white-rabbit-s-foot",
-   30,
+   "black-friday-mystery-fashion-crate",
+   31,
    34,
    1,
    [
@@ -67,85 +60,31 @@
     33
    ],
    [
-    30,
+    31,
     34,
     "webp",
     true
    ]
   ],
   [
-   "man-s-shirts",
-   34,
+   "sprinkled-chocolate",
+   29,
    30,
    1,
    [
     0,
     0,
-    33,
+    28,
     29
    ],
    [
-    34,
+    29,
     30,
-    "webp",
-    true
-   ]
-  ],
-  [
-   "5-o-clock-shadow",
-   26,
-   32,
-   1,
-   [
-    0,
-    0,
-    25,
-    31
-   ],
-   [
-    26,
-    32,
-    "webp",
-    true
-   ]
-  ],
-  [
-   "witch-s-broomstick",
-   34,
-   33,
-   1,
-   [
-    0,
-    0,
-    33,
-    32
-   ],
-   [
-    34,
-    33,
-    "webp",
-    true
-   ]
-  ],
-  [
-   "gentleman-s-mustache",
-   26,
-   32,
-   1,
-   [
-    0,
-    0,
-    25,
-    31
-   ],
-   [
-    26,
-    32,
     "webp",
     true
    ]
   ]
  ],
  "ok": true,
- "total": 381
+ "total": 384
 }

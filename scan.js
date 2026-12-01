@@ -231,7 +231,10 @@
       by.set(slug, row); out.push(row);
     }
     st.undo = clone(pf.holdings);
-    pf.holdings = out; sel = null; changed();
+    // A sync replaces the cash items with what the scan saw. Scrolls and throwing stars live in other
+    // inventory tabs the scanner never reads, so holdings of those kinds are carried over untouched.
+    const unseen = pf.holdings.filter((h) => h.slug && catalog[h.slug] && (catalog[h.slug].k === "scroll" || catalog[h.slug].k === "star"));
+    pf.holdings = out.concat(unseen); sel = null; changed();
     const unnamed = out.filter((h) => h.ok === false).length, units = out.reduce((a, h) => a + h.qty, 0);
     $("#scanMsg").textContent = "Portfolio now matches the scan: " + units + " sellable items in " + out.length + " rows." + (res.purple ? " " + res.purple + " worn items left out." : "") + (unnamed ? " " + unnamed + " rows have no name yet; hover them and sync again." : "");
     $("#scanUndo").hidden = false;

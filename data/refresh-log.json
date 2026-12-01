@@ -1,5 +1,5 @@
 {
- "ranAt": "2026-11-30T13:51:41.758Z",
+ "ranAt": "2026-12-01T05:51:35.954Z",
  "ok": true,
  "status": 200,
  "updatedAt": "2026-11-30T07:00:56+00:00",
@@ -83,7 +83,7 @@
  ],
  "added": 0,
  "matched": 559,
- "changed": 2,
+ "changed": 0,
  "kept": 542,
  "unmatched": [
   "Buddy Overall Jeans (Blue)",
@@ -103,12 +103,13 @@
   "Staff Magic Attack Scroll: Chaos",
   "Turkey",
   "Two-handed Sword Attack Scroll: Chaos",
-  "Wand Magic Attack Scroll: Chaos"
+  "Wand Magic Attack Scroll: Chaos",
+  "Shield DEF Scroll: Chaos"
  ],
  "implausible": [
   [
    "Sky Blue Laced Cap",
-   107500,
+   109999,
    1999
   ]
  ]

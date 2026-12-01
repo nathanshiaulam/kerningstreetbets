@@ -78,3 +78,15 @@ The list can be sorted by value, price, change since the previous reading, gain,
 On wide screens the item panel scrolls on its own and its form sits directly under the price.
 
 The Profit and loss panel adds up every item with a cost: what you paid, what it is worth now, the gain on items still held, and the profit on recorded sales, with one bar per item to the right of the line when it is up and to the left when it is down. Items with no cost are counted as left out. A plan for saving this on a server (purchase lots, profit over time, the same portfolio on every device) is written up separately; nothing is saved outside the browser yet.
+
+## Signals
+
+No item has a hand-written plan. Every signal comes from `data/model.json`, built by `scripts/model.py` and rebuilt by the Cozy job whenever prices change.
+
+For every crate item on every past day, the script notes the item's situation (where its crate is in its life, rare or common, its price against the crate's floor, its last week) and how its price moved over the next 7 days **against the market**: the middle 7-day change of all crate items over the same days is taken out first. Days in the same situation are pooled. The page (`market.js`) looks an item's situation up and words the result:
+
+- **Hold**, **Hold to a date** or **Sell now** needs a typical move of 5% or more, most of the pool going that way, at least three crates behind it, and three quarters of those crates going that way on their own.
+- **Sell anytime** is an item at its crate's floor.
+- **No signal** is everything else, with the evidence shown either way.
+
+The history is short (eight weeks, four closed crates, and a period in which every crate's floor rose from about 20k to 50k), so most items get no signal today. That is the honest reading, and it sharpens as more crates close.

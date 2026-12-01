@@ -61,43 +61,86 @@
   }
   const pctTxt = (x) => Math.round(Math.abs(x) * 100) + "%";
 
-  // A plan for an item with no hand-set plan. Same shape as a catalog entry, so the page treats both alike.
+  /* ---------- the generic model ----------
+     data/model.json (built by scripts/model.py) says what crate items in a given situation went on to do
+     over the next week, measured against the market. Nothing below knows any item by name: an item's
+     situation is looked up, and the signal and its wording come from what the lookup returns. */
+  function situation(c, pr, today) {
+    const cr = c && c.c ? crates[c.c] : null, st = c && c.c ? crateStats()[c.c] : null;
+    if (!cr || !st || !cr.end || !pr || !(pr.p > 0)) return null;
+    const left = daysBetween(today, cr.end);
+    const phase = left > 14 ? "open" : left > 3 ? "closing" : left >= 0 ? "last" : -left <= 10 ? "fresh" : -left <= 30 ? "settled" : "old";
+    const r = parseFloat(c.r), tier = st.common ? (r < st.common - 1e-9 ? "rare" : "common") : (r < 2 ? "rare" : "common");
+    const level = pr.p <= st.floor * 1.3 ? "floor" : pr.p <= st.floor * 4 ? "mid" : "high";
+    // the item's own last week, with the market's move over the same week taken out
+    const tr = trend7(pr, today), mk = marketWeek(); let move = "na";
+    if (tr != null) { const x = (1 + tr) / (1 + (mk || 0)) - 1; move = x <= -0.1 ? "down" : x >= 0.1 ? "up" : "flat"; }
+    return { phase, tier, level, move, cr, st, left };
+  }
+  // The newest full week the model has for the market as a whole (the middle 7-day change of all crate items).
+  function marketWeek() {
+    const m = typeof model !== "undefined" && model && model.market ? Object.keys(model.market).sort() : [];
+    return m.length ? model.market[m[m.length - 1]] : null;
+  }
+  // Looks the situation up, falling back to a broader pool when the exact one rests on too few items. `phase`
+  // may be given to ask about a different stage of the crate's life (what happens after it closes).
+  function forecast(c, pr, today, phase) {
+    if (typeof model === "undefined" || !model || !model.pools) return null;
+    const s = situation(c, pr, today); if (!s) return null;
+    const ph = phase || s.phase, parts = [ph, s.tier, s.level, phase ? null : s.move].filter(Boolean), need = model.minItems || 8;
+    for (const two of [true, false]) for (let n = parts.length; n >= 1; n--) {
+      const v = model.pools[parts.slice(0, n).join("|")];
+      if (v && v.items >= need && (!two || v.crates >= 2)) return Object.assign({ used: n, phase: ph, sit: s, thin: !two }, v);
+    }
+    return null;
+  }
+  const PHASE_TXT = { open: "while their crate still had more than two weeks to run", closing: "in a crate's last two weeks", last: "in the last days before their crate closed", fresh: "in the ten days after their crate closed", settled: "two to four weeks after their crate closed", old: "more than a month after their crate closed" };
+  const LEVEL_TXT = { floor: "priced at their crate's floor", mid: "priced up to four times their crate's floor", high: "priced more than four times their crate's floor" };
+  const MOVE_TXT = { down: "that had just fallen against the market", up: "that had just risen against the market", flat: "that had been steady", na: "in their first week" };
+  // One sentence of evidence: what the pool did, how wide the spread was, and how much it rests on.
+  function evidence(f) {
+    const s = f.sit, who = (f.used >= 2 ? (s.tier === "rare" ? "Rarer items" : "Common items") : "Crate items") + (f.used >= 3 ? " " + LEVEL_TXT[s.level] : "") + (f.used >= 4 ? " " + MOVE_TXT[s.move] : "");
+    const side = (x) => pctTxt(x) + (x >= 0 ? " ahead" : " behind");
+    return who + ", " + PHASE_TXT[f.phase] + ", went on to " + (f.mid >= 0.005 ? "beat the market by a typical " + pctTxt(f.mid) : f.mid <= -0.005 ? "trail the market by a typical " + pctTxt(f.mid) : "move with the market") +
+      " over the next week (middle half: " + side(f.q1) + " to " + side(f.q3) + "). Based on " + f.items + " items from " + f.crates + (f.crates === 1 ? " crate." : " crates" + (f.agree && f.agree[1] >= 2 && Math.abs(f.mid) >= 0.02 ? ", " + f.agree[0] + " of " + f.agree[1] + " of which went that way on their own." : "."));
+  }
+  // A lean counts only when the typical move is 5% or more, most of the pool went that way, at least three
+  // crates are behind it, and three quarters of those crates went that way when taken one at a time. One
+  // crate with a big move can carry a pool by itself, and that is not a pattern.
+  const backed = (f) => f && !f.thin && f.agree && f.agree[1] >= 3 && f.agree[0] / f.agree[1] >= 0.75;
+  const strongUp = (f) => backed(f) && f.mid >= 0.05 && f.up >= 0.55, strongDown = (f) => backed(f) && f.mid <= -0.05 && f.down >= 0.55;
+  const leans = (f) => f && Math.abs(f.mid) >= 0.05 && (f.mid > 0 ? f.up : f.down) >= 0.55;
+
+  // A plan for any item, from the model alone. Same shape as a catalog entry, so the page treats both alike.
   function autoPlan(c, pr, today) {
     const out = { auto: true };
     if (!pr || !(pr.p > 0)) return out;
-    const p = pr.p, cr = c && c.c ? crates[c.c] : null, st = c && c.c ? crateStats()[c.c] : null;
-    if (!cr || !st) { out.note = "Not from a Mystery Fashion Crate, so supply never ends. Sell whenever you want the mesos."; return out; }
-    const tr = trend7(pr, today), floor = st.floor, common = p <= floor * 1.3, name = cr.name;
-    if (common) { out.note = "A common from the " + name + ". It sits at that crate's floor of about " + kfmt(floor) + ", so there is nothing to wait for."; return out; }
-    if (today <= cr.end) {
-      const left = daysBetween(today, cr.end);
-      if (left > 14) {
-        if (tr != null && tr <= -0.1) { out.plan = "sell"; out.note = "The " + name + " stays open until " + shortDate(cr.end) + ", so new copies keep arriving and the price is down " + pctTxt(tr) + " this week. Sell now and look again near the end."; }
-        else out.note = "The " + name + " stays open until " + shortDate(cr.end) + ". Supply is still coming, so there is no reason to hold.";
+    const s = situation(c, pr, today);
+    if (!s) { out.note = c && c.c ? "No crate dates are saved for this item, so there is nothing to base a signal on." : "Not from a Mystery Fashion Crate, so supply never ends. Sell whenever you want the mesos."; return out; }
+    const p = pr.p, cr = s.cr, name = cr.name, f = forecast(c, pr, today);
+    out.fc = f;
+    if (s.level === "floor") { out.note = "It sits at the floor of the " + name + ", about " + kfmt(s.st.floor) + ", so there is nothing to wait for."; return out; }
+    if (!f) { out.note = "There is not enough price history for items in this situation to say which way it leans."; return out; }
+    if (s.phase === "closing" || s.phase === "last") {
+      // while the crate is open, the question is what the same kind of item did once its crate had closed
+      const after = forecast(c, pr, today, "fresh");
+      if (strongUp(after)) {
+        // the rise the model saw came in the week after the close, so the plan is to hold through it
+        out.plan = "bounce"; out.sellFrom = addDays(cr.end, 7); out.e = cr.end; out.fc = after;
+        out.note = "The " + name + " ends " + shortDate(cr.end) + ". " + evidence(after);
         return out;
       }
-      const h = parseHist(pr.h).filter((x) => !cr.start || x[0] >= cr.start), low = Math.min(p, ...h.map((x) => x[1]));
-      out.plan = "bounce"; out.sellFrom = cr.end; out.e = cr.end; out.sell = round(low * 1.5);
-      out.note = "A rarer item from the " + name + ", which ends " + shortDate(cr.end) + ".";
-      return out;
+      if (leans(after) && after.mid > 0 && !strongUp(f) && !strongDown(f)) { out.none = true; out.fc = after; out.note = "No signal. The " + name + " ends " + shortDate(cr.end) + ", and the past leans towards a rise after a close, but too few crates agree for it to count as a pattern. " + evidence(after); return out; }
     }
-    const since = daysBetween(cr.end, today);
-    if (since <= 10 && tr != null && tr <= -0.2) {
-      out.plan = "keep"; out.reviewBy = addDays(cr.end, 10); out.floor = round(p * 0.85);
-      out.note = "Down " + pctTxt(tr) + " this week, just after the " + name + " ended. Winners from earlier crates dipped 20 to 26% at this point and recovered within about 8 days.";
-      return out;
-    }
-    if (p >= floor * 4 && (tr == null || tr >= -0.1)) {
-      out.plan = "keep"; out.reviewBy = addDays(today, 14); out.floor = round(p * 0.8);
-      out.note = "Supply ended " + shortDate(cr.end) + " and it holds at " + Math.round(p / floor) + " times its crate's floor" + (tr != null && tr > 0.03 ? ", up " + pctTxt(tr) + " this week." : ".");
-      return out;
-    }
-    if (since > 10 && tr != null && tr <= -0.25) { out.plan = "sell"; out.note = "Still falling " + pctTxt(tr) + " a week, " + since + " days after the " + name + " ended. Nothing suggests a recovery."; return out; }
-    out.note = "The " + name + " ended " + shortDate(cr.end) + ". The price is drifting, with no clear reason to wait.";
+    if (strongUp(f)) { out.plan = "keep"; if (s.phase === "fresh") out.reviewBy = addDays(cr.end, 10); out.note = evidence(f); return out; }
+    if (strongDown(f)) { out.plan = "sell"; out.note = evidence(f); return out; }
+    // no signal: say whether that is because nothing leaned, or because something leaned but is not backed widely enough
+    out.none = true;
+    out.note = (leans(f) && !backed(f) ? "No signal: the past leans one way, but too few crates agree for it to count as a pattern. " : "No signal: the past does not lean either way. ") + evidence(f);
     return out;
   }
   function planFor(c, pr, today) {
-    if (c && (c.plan || c.buy || c.sell)) return c;
+    if (c && (c.plan || c.buy || c.sell)) return c;       // a hand-set plan still wins, though none is saved now
     return Object.assign({}, c || {}, autoPlan(c, pr, today));
   }
 
@@ -195,5 +238,5 @@
     return { p0, perDay: pr.v || 0, listed: pr.l, sold: pr.sd, rate, lo: p0 * Math.exp(-dn), hi: p0 * Math.exp(up), share, daily, wait, chance, priceFor };
   }
 
-  window.KSBMarket = { planFor, autoPlan, trend7, crateStats, trash, portfolioSeries, goodBuys, renderBuys, addDays, sellModel };
+  window.KSBMarket = { planFor, autoPlan, forecast, situation, marketWeek, trend7, crateStats, trash, portfolioSeries, goodBuys, renderBuys, addDays, sellModel };
 })();

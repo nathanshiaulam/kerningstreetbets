@@ -70,6 +70,11 @@ button,input,select{font:inherit;color:inherit}
 .grid>.panel:nth-child(2)::before,.two>.panel:nth-child(2)::before{transform:rotate(2.5deg);margin-left:-30px}
 .eyebrow{font-weight:700;font-size:13px;color:var(--ink2)}
 .hero{padding:26px 22px 18px;display:flex;flex-direction:column;gap:18px}
+.split{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;font-weight:700;margin:6px 0 2px;font-variant-numeric:tabular-nums}
+.split span{display:inline-flex;align-items:center;gap:6px}
+.split i{width:11px;height:11px;border:2px solid var(--edge);display:inline-block}
+.split small{font-weight:400;color:var(--ink2)}
+.planbar button.cash{background:repeating-linear-gradient(135deg,#ffd21f 0 6px,#e6b800 6px 12px);cursor:default}
 .hero-row{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-end;justify-content:space-between}
 .big{font-family:var(--display);font-weight:800;font-size:clamp(52px,10vw,96px);line-height:.95;letter-spacing:.01em;font-variant-numeric:tabular-nums}
 .big small{font-family:var(--body);font-size:.2em;font-weight:700;color:var(--ink2);margin-left:10px;letter-spacing:0;white-space:nowrap}
@@ -269,12 +274,13 @@ details.tbl td{padding:3px 0;border-top:1px solid var(--line)} details.tbl td:la
   <section class="panel hero pf-only" aria-label="Portfolio summary">
     <div class="hero-row">
       <div>
-        <div class="eyebrow">Sellable items at latest prices</div>
+        <div class="eyebrow">Portfolio value: items at latest prices plus mesos on hand</div>
         <div class="big" id="total">—<small>mesos</small></div>
+        <div class="split" id="split"></div>
         <div class="delta flat" id="totalDelta">&nbsp;</div>
       </div>
       <div class="side-stats">
-        <div class="stat"><span class="eyebrow">Mesos on hand</span><input id="mesos" inputmode="numeric" aria-label="Mesos on hand" value=""></div>
+        <div class="stat"><span class="eyebrow">Mesos on hand</span><input id="mesos" inputmode="text" autocomplete="off" aria-label="Mesos on hand. You can type 1.2m or 650k" title="Type the mesos in your inventory: 1,250,000, 1.25m or 650k all work" value=""></div>
         <div class="stat"><span class="eyebrow">Raise now</span><b id="raise">—</b></div>
         <div class="stat"><span class="eyebrow">Items</span><b id="count">—</b></div>
         <div class="stat" id="gainStat" hidden><span class="eyebrow">Against what you paid</span><b id="gain">—</b></div>
@@ -423,10 +429,10 @@ function parseMesos(t) { const m = /^\s*([\d.,]+)\s*([kmb]?)\s*$/i.exec(String(t
 const BUCKETS = [
   { key: "keep",  label: "Keep",              color: "var(--s1)" },
   { key: "sell",  label: "Sell now",          color: "var(--s2)" },
-  { key: "later", label: "Sell at crate end", color: "var(--s3)" },
+  { key: "later", label: "Hold past crate end", color: "var(--s3)" },
   { key: "any",   label: "Sell anytime",      color: "var(--s4)" },
 ];
-const FILTERS = [["all","All"],["sell","Sell now"],["any","Sell anytime"],["later","Sell at crate end"],["keep","Keep"],["name","Needs a name or price"]];
+const FILTERS = [["all","All"],["sell","Sell now"],["any","Sell anytime"],["later","Hold past crate end"],["keep","Keep"],["name","Needs a name or price"]];
 
 /* ---------- helpers ---------- */
 const $ = (s) => document.querySelector(s);
@@ -541,12 +547,17 @@ function priceStatus() {
 function render() {
   const vs = pf.holdings.map(view);
   const priced = vs.filter((v) => v.val != null);
-  const total = priced.reduce((s, v) => s + v.val, 0);
+  // "total" is the items alone and stays the base for the shares below; the headline adds the mesos on hand
+  const total = priced.reduce((s, v) => s + v.val, 0), cash = pf.mesos || 0, held = total + cash;
   const prevTotal = priced.reduce((s, v) => s + (v.prev != null ? v.prev : v.p) * v.h.qty, 0);
-  const big = $("#total"); big.textContent = full(total); big.append(el("small", { text: "mesos" }));
+  const big = $("#total"); big.textContent = full(held); big.append(el("small", { text: "mesos" }));
+  const split = $("#split"); split.replaceChildren();
+  if (held) split.append(
+    el("span", null, el("i", { style: "background:var(--s4)" }), kfmt(total) + " in items", el("small", { text: Math.round(total / held * 100) + "%" })),
+    el("span", null, el("i", { style: "background:#ffd21f" }), kfmt(cash) + " in mesos", el("small", { text: Math.round(cash / held * 100) + "%" })));
   const d = $("#totalDelta"), ch = total - prevTotal;
   d.className = "delta " + (ch > 0 ? "up" : ch < 0 ? "down" : "flat");
-  d.textContent = prevTotal && ch ? (ch > 0 ? "▲ " : "▼ ") + full(Math.abs(ch)) + " (" + pct(ch / prevTotal) + ") since the previous reading" : "No change since the previous reading";
+  d.textContent = prevTotal && ch ? (ch > 0 ? "▲ " : "▼ ") + full(Math.abs(ch)) + " (" + pct(ch / prevTotal) + ") on the items since the previous reading" : "No change in the items since the previous reading";
   const sums = {}; for (const b of BUCKETS) sums[b.key] = 0;
   for (const v of priced) if (sums[v.sig.key] != null) sums[v.sig.key] += v.val;
   const units = pf.holdings.reduce((s, h) => s + h.qty, 0), need = vs.filter((v) => v.sig.key === "name").reduce((s, v) => s + v.h.qty, 0);
@@ -564,14 +575,19 @@ function render() {
 
   const bar = $("#planbar"), leg = $("#legend"); bar.replaceChildren(); leg.replaceChildren();
   for (const b of BUCKETS) {
-    const share = total ? sums[b.key] / total : 0;
+    const share = held ? sums[b.key] / held : 0;
     if (share > 0) bar.append(el("button", { style: "flex:" + Math.max(share, 0.01) + " 1 0;background:" + b.color, title: b.label + ": " + full(sums[b.key]) + " mesos (" + Math.round(share * 100) + "%)", "aria-label": b.label + ", " + full(sums[b.key]) + " mesos", onclick: () => { filter = b.key; render(); } }));
-    leg.append(el("button", { onclick: () => { filter = b.key; render(); } }, el("i", { class: "sw", style: "background:" + b.color }), el("b", { text: kfmt(sums[b.key]) }), el("span", { text: b.label + (total ? " · " + Math.round(share * 100) + "%" : "") })));
+    leg.append(el("button", { onclick: () => { filter = b.key; render(); } }, el("i", { class: "sw", style: "background:" + b.color }), el("b", { text: kfmt(sums[b.key]) }), el("span", { text: b.label + (held ? " · " + Math.round(share * 100) + "%" : "") })));
   }
-  if (!total) bar.append(el("button", { style: "flex:1;background:var(--line)", "aria-label": "No priced holdings", disabled: true }));
+  // mesos on hand take their share of the bar too, striped so they read as cash and not as a signal
+  if (cash > 0) {
+    bar.append(el("button", { class: "cash", style: "flex:" + Math.max(cash / held, 0.01) + " 1 0", title: "Mesos on hand: " + full(cash) + " (" + Math.round(cash / held * 100) + "%)", "aria-label": "Mesos on hand, " + full(cash), tabindex: "-1" }));
+    leg.append(el("button", { disabled: true, style: "cursor:default;opacity:1" }, el("i", { class: "sw", style: "background:#ffd21f" }), el("b", { text: kfmt(cash) }), el("span", { text: "Mesos on hand · " + Math.round(cash / held * 100) + "%" })));
+  }
+  if (!held) bar.append(el("button", { style: "flex:1;background:var(--line)", "aria-label": "No priced holdings", disabled: true }));
   const adv = $("#advice"); adv.replaceChildren();
   if (pf.holdings.length) {
-    adv.append("For gear money today, list the ", el("b", { text: "Sell now" }), " and ", el("b", { text: "Sell anytime" }), " items first: about ", el("b", { text: full(sums.sell + sums.any) + " mesos" }), " at these prices. Leave the ", el("b", { text: "Sell at crate end" }), " items until their crate's last days, and hold the keepers through their review date." + (need ? " " + need + " items still need a name or a price before they count." : ""));
+    adv.append("For gear money today, list the ", el("b", { text: "Sell now" }), " and ", el("b", { text: "Sell anytime" }), " items first: about ", el("b", { text: full(sums.sell + sums.any) + " mesos" }), " at these prices. The ", el("b", { text: "Hold past crate end" }), " items lean towards a rise once their crate has closed, so look at each again on the date it shows." + (need ? " " + need + " items still need a name or a price before they count." : ""));
   }
 
   const chips = $("#chips"); chips.replaceChildren();
@@ -833,7 +849,9 @@ function addHolding(name, qty, extra) {
   if (same) same.qty += qty; else pf.holdings.push(Object.assign({ id: uid(), slug, name: hit ? catalog[hit].n : n, qty, ok: true }, extra || {}));
 }
 $("#addBtn").addEventListener("click", () => { const n = $("#addName").value; if (!n.trim()) { $("#addName").focus(); return; } addHolding(n, Math.max(1, parseInt($("#addQty").value, 10) || 1)); $("#addName").value = ""; $("#addQty").value = "1"; changed(); });
-$("#mesos").addEventListener("change", (e) => { const n = parseInt(String(e.target.value).replace(/[^\d]/g, ""), 10) || 0; if (n !== pf.mesos) { pf.mesos = n; changed(); } else render(); });
+// The box takes 1,250,000, 1.25m or 650k. It used to keep only the digits, so "1.2m" was saved as 12.
+$("#mesos").addEventListener("change", (e) => { const t = String(e.target.value).trim(), n = t ? parseMesos(t) : 0; if (t && !n && !/^0+$/.test(t.replace(/[,.\s]/g, ""))) { e.target.select(); return; } if (n !== pf.mesos) { pf.mesos = n; changed(); } else render(); });
+$("#mesos").addEventListener("keydown", (e) => { if (e.key === "Enter") e.target.blur(); });
 
 /* ---------- export, import, copy ---------- */
 $("#exportBtn").addEventListener("click", () => {
@@ -853,7 +871,7 @@ $("#copyBtn").addEventListener("click", async () => {
 });
 
 /* ---------- update and reset ---------- */
-const BUILD = "2026-11-30 20:40 PT";
+const BUILD = "2026-11-30 22:45 PT";
 async function freshReload() {
   // Re-download every file past the browser's cache, then reload: the same result as a hard refresh.
   const files = ["./", "index.html", "scan.js", "scan-core.js", "market.js", "data/prices.json", "data/catalog.json", "data/model.json", "data/icons.json"];

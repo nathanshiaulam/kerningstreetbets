@@ -73,7 +73,7 @@ python3 scripts/query.py crates
 
 ## Holdings list
 
-The list can be sorted by value, price, change since the previous reading, gain, name or crate, in either direction; the choice is remembered in the browser. Each item can carry what you paid for one copy ("Paid each" in the item panel, accepting `650k`, `1.2m` or a plain number). It is saved by item under `cost` in the browser's portfolio, so it survives a fresh scan and travels with an exported file. With a cost entered, the row, the item panel and the header show the gain against today's price, and a recorded sale shows its profit.
+The list can be sorted by value, price, change since the previous reading, gain, rarity (the crate drop rate, rarest first), name or crate, in either direction; the choice is remembered in the browser. Each item can carry what you paid for one copy ("Paid each" in the item panel, accepting `650k`, `1.2m` or a plain number). It is saved by item under `cost` in the browser's portfolio, so it survives a fresh scan and travels with an exported file. With a cost entered, the row, the item panel and the header show the gain against today's price, and a recorded sale shows its profit.
 
 On wide screens the item panel scrolls on its own and its form sits directly under the price.
 

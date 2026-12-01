@@ -411,8 +411,9 @@ let prices = { asOf: null, items: {} }; // slug -> {p,s,h:[[date,price],...]}
 let pf = { mesos: 0, holdings: [], sold: [], my: {} };
 let sel = null, filter = "all", gotData = false;
 // how the holdings list is ordered: a field and a direction (1 = low to high or A to Z), kept in this browser
-const SORTS = [["value", "Value"], ["price", "Price"], ["move", "Change"], ["gain", "Gain"], ["name", "Name"], ["crate", "Crate"]];
+const SORTS = [["value", "Value"], ["price", "Price"], ["move", "Change"], ["gain", "Gain"], ["rare", "Rarity"], ["name", "Name"], ["crate", "Crate"]];
 const TEXT_SORT = { name: 1, crate: 1 };
+const LOW_FIRST = { name: 1, crate: 1, rare: 1 };      // these start low to high: A to Z, and the rarest drop first
 let sortBy = "value", sortDir = -1;
 try { const z = JSON.parse(localStorage.getItem("ksb.sort") || "null"); if (z && SORTS.some((x) => x[0] === z.by)) { sortBy = z.by; sortDir = z.dir === 1 ? 1 : -1; } } catch (e) {}
 // "650k", "1.2m", "650,000" or "650000" as mesos
@@ -584,10 +585,10 @@ function render() {
   const setSort = (by, dir) => { sortBy = by; sortDir = dir; try { localStorage.setItem("ksb.sort", JSON.stringify({ by, dir })); } catch (e) {} render(); };
   for (const [k, label] of SORTS) {
     if (k === "gain" && !anyCost) continue;
-    sorts.append(el("button", { class: "chip", "aria-pressed": String(sortBy === k), text: label + (sortBy === k ? (sortDir > 0 ? " ↑" : " ↓") : ""), "aria-label": sortBy === k ? label + ", " + (TEXT_SORT[k] ? (sortDir > 0 ? "A to Z" : "Z to A") : (sortDir > 0 ? "low to high" : "high to low")) : null, title: sortBy === k ? "Click again to reverse the order" : null, onclick: () => setSort(k, sortBy === k ? -sortDir : TEXT_SORT[k] ? 1 : -1) }));
+    sorts.append(el("button", { class: "chip", "aria-pressed": String(sortBy === k), text: label + (sortBy === k ? (sortDir > 0 ? " ↑" : " ↓") : ""), "aria-label": sortBy === k ? label + ", " + (k === "rare" ? (sortDir > 0 ? "rarest first" : "most common first") : TEXT_SORT[k] ? (sortDir > 0 ? "A to Z" : "Z to A") : (sortDir > 0 ? "low to high" : "high to low")) : null, title: sortBy === k ? "Click again to reverse the order" : null, onclick: () => setSort(k, sortBy === k ? -sortDir : LOW_FIRST[k] ? 1 : -1) }));
   }
-  sorts.append(el("button", { class: "chip dir", "aria-label": "Reverse the order", text: (sortDir > 0 ? "↑ " : "↓ ") + (TEXT_SORT[sortBy] ? (sortDir > 0 ? "A to Z" : "Z to A") : (sortDir > 0 ? "Low to high" : "High to low")), onclick: () => setSort(sortBy, -sortDir) }));
-  const keyOf = (v) => sortBy === "price" ? v.p : sortBy === "move" ? v.day : sortBy === "gain" ? v.gain : sortBy === "name" ? v.h.name.toLowerCase() : sortBy === "crate" ? (v.c && v.c.c ? v.c.c : null) : v.val;
+  sorts.append(el("button", { class: "chip dir", "aria-label": "Reverse the order", text: (sortDir > 0 ? "↑ " : "↓ ") + (sortBy === "rare" ? (sortDir > 0 ? "Rarest first" : "Most common first") : TEXT_SORT[sortBy] ? (sortDir > 0 ? "A to Z" : "Z to A") : (sortDir > 0 ? "Low to high" : "High to low")), onclick: () => setSort(sortBy, -sortDir) }));
+  const keyOf = (v) => sortBy === "price" ? v.p : sortBy === "move" ? v.day : sortBy === "gain" ? v.gain : sortBy === "rare" ? (v.c && parseFloat(v.c.r) > 0 ? parseFloat(v.c.r) : null) : sortBy === "name" ? v.h.name.toLowerCase() : sortBy === "crate" ? (v.c && v.c.c ? v.c.c : null) : v.val;
   const byValue = (a, b) => (b.val == null ? -1 : b.val) - (a.val == null ? -1 : a.val) || a.h.name.localeCompare(b.h.name);
   const shown = vs.filter((v) => filter === "all" || (filter === "trash" ? v.trash : v.sig.key === filter)).sort((a, b) => {
     const x = keyOf(a), y = keyOf(b);
@@ -652,7 +653,7 @@ function bucketColor(key) { const b = BUCKETS.find((x) => x.key === key); return
 const tiered = (slug) => !!(KSBMarket.crateStats()[(catalog[slug] || {}).c] || {}).common;
 function rowFor(v) {
   const h = v.h, c = v.c;
-  const sub = el("span", null, c && c.c ? el("i", { class: "tag", style: "font-style:normal", text: c.c }) : null, h.ok === false ? el("i", { class: "tag warn", style: "font-style:normal", text: h.slug ? "CONFIRM NAME" : "UNNAMED" }) : null, v.trash ? el("i", { class: "tag", style: "font-style:normal", text: tiered(h.slug) ? "TRASH" : "TRASH?" }) : null, (() => { const r = recentSales(v.pr); return r && Math.abs(r.gap) >= 0.05 ? el("i", { class: "tag " + (r.gap > 0 ? "hot" : "warn"), style: "font-style:normal", title: "The middle of the last " + r.n + " sales is " + kfmt(r.sold), text: "SELLING " + pct(r.gap) }) : null; })(), "×" + h.qty + (v.p != null && h.qty > 1 ? " · " + kfmt(v.val) + " total" : ""), v.gain != null ? el("span", { class: "paid delta " + (v.gain > 0 ? "up" : v.gain < 0 ? "down" : "flat"), title: "You paid " + full(v.cost) + " each", text: pct(v.gain) + " on " + kfmt(v.cost) }) : null);
+  const sub = el("span", null, c && c.c ? el("i", { class: "tag", style: "font-style:normal", title: c.r ? "Drops from the " + c.c + " crate " + c.r + " of the time" : null, text: c.c + (c.r ? " · " + c.r : "") }) : null, h.ok === false ? el("i", { class: "tag warn", style: "font-style:normal", text: h.slug ? "CONFIRM NAME" : "UNNAMED" }) : null, v.trash ? el("i", { class: "tag", style: "font-style:normal", text: tiered(h.slug) ? "TRASH" : "TRASH?" }) : null, (() => { const r = recentSales(v.pr); return r && Math.abs(r.gap) >= 0.05 ? el("i", { class: "tag " + (r.gap > 0 ? "hot" : "warn"), style: "font-style:normal", title: "The middle of the last " + r.n + " sales is " + kfmt(r.sold), text: "SELLING " + pct(r.gap) }) : null; })(), "×" + h.qty + (v.p != null && h.qty > 1 ? " · " + kfmt(v.val) + " total" : ""), v.gain != null ? el("span", { class: "paid delta " + (v.gain > 0 ? "up" : v.gain < 0 ? "down" : "flat"), title: "You paid " + full(v.cost) + " each", text: pct(v.gain) + " on " + kfmt(v.cost) }) : null);
   return el("button", { class: "row", "data-id": h.id, onclick: () => { sel = h.id; render(); if (window.matchMedia("(max-width:860px)").matches) $("#detail").scrollIntoView({ behavior: "smooth", block: "start" }); } },
     el("div", { class: "who" }, (h.icon || dictIcon(h.slug)) ? el("img", { class: "ico", src: h.icon || dictIcon(h.slug), alt: "" }) : null, el("div", { class: "nm" }, el("b", { text: h.name }), sub)),
     el("div", { class: "spark" }, spark(v.hist)),
@@ -848,7 +849,7 @@ $("#copyBtn").addEventListener("click", async () => {
 });
 
 /* ---------- update and reset ---------- */
-const BUILD = "2026-11-30 18:20 PT";
+const BUILD = "2026-11-30 18:35 PT";
 async function freshReload() {
   // Re-download every file past the browser's cache, then reload: the same result as a hard refresh.
   const files = ["./", "index.html", "scan.js", "scan-core.js", "market.js", "data/prices.json", "data/catalog.json", "data/icons.json"];

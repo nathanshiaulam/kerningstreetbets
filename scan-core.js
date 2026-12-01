@@ -148,11 +148,21 @@
     // few icons wider than the slot and its margins (Tania Sword is 39 px across) cover the line beside
     // them. That line is excused only when the slot on one side of it shows one of those icons, cleanly
     // enough to match the dictionary, so a pointer or a tooltip resting on a line still hides the slot.
-    const seenWide = {};
+    const seenWide = {}, big = (wide || []).filter((g) => g.w >= 38), mid = (wide || []).filter((g) => g.w < 38);
     const holdsWide = (r, c) => {
       if (c < 0 || c >= COLS || !wide || !wide.length) return false;
       const k = r * COLS + c;
-      if (!(k in seenWide)) { const q = slotRect(grid, r, c), m = matchIcon(sample(img, q.x, q.y, q.w, q.h, 32, 32), wide); seenWide[k] = !!m && m.d <= 26; }
+      if (!(k in seenWide)) {
+        // An icon wider than the slot hides both lines beside it. A narrower one drawn off-centre hides one
+        // line at most and leaves the rest of the box showing, so it is looked for only when the lines above
+        // and below are whole and the two beside it mostly so, and it must match closely and stand clear of
+        // the runner-up: a pointer resting on a line spoils the picture too much to pass. Checking the lines
+        // first also keeps this cheap, since slots under a tooltip never get as far as the matching.
+        const q = slotRect(grid, r, c), v = sides[r][c]; let th = null, ok = false;
+        if (big.length) { th = sample(img, q.x, q.y, q.w, q.h, 32, 32); const m = matchIcon(th, big); ok = !!m && m.d <= 26; }
+        if (!ok && mid.length && v[2] >= 4 && v[3] >= 4 && v[0] + v[1] >= 6) { const m = matchIcon(th || sample(img, q.x, q.y, q.w, q.h, 32, 32), mid); ok = !!m && m.d <= 20 && m.sure; }
+        seenWide[k] = ok;
+      }
       return seenWide[k];
     };
     const upright = (r, c, right) => sides[r][c][right ? 1 : 0] >= 4 || holdsWide(r, c) || holdsWide(r, right ? c + 1 : c - 1);
@@ -525,7 +535,9 @@
   }
   // The icons wide enough to cover the line between two slots. readSlots uses them to tell such an icon from
   // a pointer or tooltip lying over the line.
-  function wideIcons(sigs) { return (sigs || []).filter((g) => g.w >= 38); }
+  // Icons from 30 px across are included too: the game does not always draw an icon in the middle of its
+  // slot, and one drawn three pixels to a side (Fluffy Cat Hood, 32 px) reaches the line as well.
+  function wideIcons(sigs) { return (sigs || []).filter((g) => g.w >= 30); }
   function iconAt(th, sg, ox, oy, lim) {
     let tot = 0, wt = 0; const cap = lim * sg.wt;       // once the running total passes this, the result cannot beat `lim`
     for (let j = 0; j < sg.ch; j++) { if (tot > cap) return 1e9; for (let i = 0; i < sg.cw; i++) {

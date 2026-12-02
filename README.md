@@ -93,4 +93,4 @@ The history is short (eight weeks, four closed crates, and a period in which eve
 
 The headline figure is the items at their latest prices plus the mesos on hand, with the split shown under it and the mesos as a striped segment of the bar. The mesos box takes `1,250,000`, `1.25m` or `650k`; recording a sale adds the sale price to it.
 
-Under the signal bar, "By crate" shows how the item value is spread across crates, largest first, with each crate's share, value, item count and whether it has closed. Mesos on hand are not part of it.
+Under the signal bar, "By crate" shows how the item value is spread across crates, largest first, with each crate's share, value, item count and whether it has closed. Mesos on hand are not part of it. Clicking a crate shows only that crate in the holdings list (click it again, or the chip that appears, to clear it), and it combines with the signal filters. The signal bar and its legend are clickable the same way, and "No signal" is its own bucket, separate from "Sell anytime".

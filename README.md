@@ -92,3 +92,5 @@ For every crate item on every past day, the script notes the item's situation (w
 The history is short (eight weeks, four closed crates, and a period in which every crate's floor rose from about 20k to 50k), so most items get no signal today. That is the honest reading, and it sharpens as more crates close.
 
 The headline figure is the items at their latest prices plus the mesos on hand, with the split shown under it and the mesos as a striped segment of the bar. The mesos box takes `1,250,000`, `1.25m` or `650k`; recording a sale adds the sale price to it.
+
+Under the signal bar, "By crate" shows how the item value is spread across crates, largest first, with each crate's share, value, item count and whether it has closed. Mesos on hand are not part of it.

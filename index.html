@@ -70,6 +70,17 @@ button,input,select{font:inherit;color:inherit}
 .grid>.panel:nth-child(2)::before,.two>.panel:nth-child(2)::before{transform:rotate(2.5deg);margin-left:-30px}
 .eyebrow{font-weight:700;font-size:13px;color:var(--ink2)}
 .hero{padding:26px 22px 18px;display:flex;flex-direction:column;gap:18px}
+.mix{display:flex;flex-direction:column;gap:5px;margin-top:14px}
+.mix h4{margin:0 0 2px;font-size:13px;font-weight:800}
+.mix h4 small{font-weight:400;color:var(--ink2);margin-left:6px}
+.mix-row{display:grid;grid-template-columns:minmax(120px,190px) minmax(60px,1fr) minmax(96px,auto);gap:10px;align-items:center;font-size:13px}
+.mix-row .who{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mix-row .who small{font-weight:400;color:var(--ink2);margin-left:6px}
+.mix-row .track{height:12px;background:var(--wash);box-shadow:0 0 0 1px var(--line)}
+.mix-row .track i{display:block;height:100%;background:var(--s1);min-width:2px}
+.mix-row .amt{text-align:right;font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+.mix-row .amt small{font-weight:400;color:var(--ink2);margin-left:6px}
+@media (max-width:560px){.mix-row{grid-template-columns:minmax(0,1.2fr) minmax(40px,1fr) auto}.mix-row .who small{display:none}}
 .split{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;font-weight:700;margin:6px 0 2px;font-variant-numeric:tabular-nums}
 .split span{display:inline-flex;align-items:center;gap:6px}
 .split i{width:11px;height:11px;border:2px solid var(--edge);display:inline-block}
@@ -294,6 +305,7 @@ details.tbl td{padding:3px 0;border-top:1px solid var(--line)} details.tbl td:la
       <div class="planbar" id="planbar" role="group" aria-label="Value by plan"></div>
     </div>
     <div class="legend" id="legend"></div>
+    <div class="mix" id="crateMix" aria-label="How your item value is spread across crates"></div>
     <div class="advice" id="advice"></div>
   </section>
 
@@ -578,6 +590,22 @@ function render() {
     const share = held ? sums[b.key] / held : 0;
     if (share > 0) bar.append(el("button", { style: "flex:" + Math.max(share, 0.01) + " 1 0;background:" + b.color, title: b.label + ": " + full(sums[b.key]) + " mesos (" + Math.round(share * 100) + "%)", "aria-label": b.label + ", " + full(sums[b.key]) + " mesos", onclick: () => { filter = b.key; render(); } }));
     leg.append(el("button", { onclick: () => { filter = b.key; render(); } }, el("i", { class: "sw", style: "background:" + b.color }), el("b", { text: kfmt(sums[b.key]) }), el("span", { text: b.label + (held ? " · " + Math.round(share * 100) + "%" : "") })));
+  }
+  // how the item value is spread across crates: one crate's fate moves everything that came out of it
+  const mix = $("#crateMix"); mix.replaceChildren();
+  if (total > 0) {
+    const byCrate = {};
+    for (const v of priced) { const k = v.c && v.c.c ? v.c.c : ""; (byCrate[k] = byCrate[k] || { val: 0, n: 0 }).val += v.val; byCrate[k].n += v.h.qty; }
+    const rowsC = Object.entries(byCrate).sort((a, b) => b[1].val - a[1].val), today = todayStr();
+    const top2 = rowsC.filter((r) => r[0]).slice(0, 2), share2 = top2.reduce((t, r) => t + r[1].val, 0) / total;
+    mix.append(el("h4", null, "By crate", el("small", { text: top2.length ? (top2.length === 2 ? "Your two biggest crates hold " : "Your biggest crate holds ") + Math.round(share2 * 100) + "% of your item value" : "" })));
+    for (const [k, r] of rowsC) {
+      const cr = k ? crates[k] : null, when = cr && cr.end ? (cr.end < today ? "closed " : "open to ") + shortDate(cr.end) : "";
+      mix.append(el("div", { class: "mix-row", title: (k || "Not from a crate") + ": " + full(r.val) + " mesos in " + r.n + " items" },
+        el("span", { class: "who" }, k || "Not from a crate", when ? el("small", { text: when }) : null),
+        el("span", { class: "track", "aria-hidden": "true" }, el("i", { style: "width:" + (r.val / total * 100).toFixed(1) + "%" })),
+        el("span", { class: "amt" }, Math.round(r.val / total * 100) + "%", el("small", { text: kfmt(r.val) + " · " + r.n + (r.n === 1 ? " item" : " items") }))));
+    }
   }
   // mesos on hand take their share of the bar too, striped so they read as cash and not as a signal
   if (cash > 0) {
@@ -871,7 +899,7 @@ $("#copyBtn").addEventListener("click", async () => {
 });
 
 /* ---------- update and reset ---------- */
-const BUILD = "2026-11-30 22:45 PT";
+const BUILD = "2026-12-02 00:20 PT";
 async function freshReload() {
   // Re-download every file past the browser's cache, then reload: the same result as a hard refresh.
   const files = ["./", "index.html", "scan.js", "scan-core.js", "market.js", "data/prices.json", "data/catalog.json", "data/model.json", "data/icons.json"];

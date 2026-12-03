@@ -1,11 +1,11 @@
 {
- "ranAt": "2026-12-02T02:48:52.632Z",
+ "ranAt": "2026-12-03T02:30:16.389Z",
  "ok": true,
  "status": 200,
- "updatedAt": "2026-12-01T06:45:56+00:00",
- "total": 1725,
+ "updatedAt": "2026-12-02T09:00:56+00:00",
+ "total": 1726,
  "categories": {
-  "Etc": 205,
+  "Etc": 206,
   "Use": 69,
   "Scrolls": 174,
   "Equips": 720,
@@ -18,23 +18,18 @@
    "n": "Angel Halo",
    "s": "angel-halo",
    "k": "Cash Shop",
-   "p": 1500000,
-   "p25": 1499999,
-   "p75": 1600000,
+   "p": 1924774.5,
+   "p25": 1800000,
+   "p75": 1999999,
    "lo": 4999,
-   "hi": 1719999,
-   "sold": 2045,
+   "hi": 2000000,
+   "sold": 1967,
    "asks": 929,
-   "ask": 160000,
-   "sellers": 97,
-   "st": 0.688,
-   "last": "2026-12-01T03:44:43Z",
+   "ask": 2399999,
+   "sellers": 64,
+   "st": 0.679,
+   "last": "2026-12-02T08:12:51Z",
    "h": [
-    [
-     "2026-11-29",
-     1400000,
-     13
-    ],
     [
      "2026-11-30",
      1500000,
@@ -42,8 +37,13 @@
     ],
     [
      "2026-12-01",
-     1642277,
-     4
+     1800000,
+     19
+    ],
+    [
+     "2026-12-02",
+     1999999,
+     5
     ]
    ]
   },
@@ -51,23 +51,18 @@
    "n": "Tania Cloak",
    "s": "tania-cloak",
    "k": "Cash Shop",
-   "p": 769999,
-   "p25": 722222,
-   "p75": 821527.75,
-   "lo": 44444,
+   "p": 939999.5,
+   "p25": 899999.75,
+   "p75": 949999,
+   "lo": 44999,
    "hi": 1000000,
-   "sold": 951,
+   "sold": 988,
    "asks": 0,
-   "ask": null,
-   "sellers": 185,
+   "ask": 1069999,
+   "sellers": 247,
    "st": 1,
-   "last": "2026-12-01T06:33:23Z",
+   "last": "2026-12-02T07:46:22Z",
    "h": [
-    [
-     "2026-11-29",
-     685000,
-     80
-    ],
     [
      "2026-11-30",
      723611,
@@ -75,15 +70,20 @@
     ],
     [
      "2026-12-01",
-     849999.5,
-     42
+     889443.5,
+     66
+    ],
+    [
+     "2026-12-02",
+     946944,
+     20
     ]
    ]
   }
  ],
  "added": 0,
- "matched": 560,
- "changed": 2,
+ "matched": 561,
+ "changed": 4,
  "kept": 543,
  "unmatched": [
   "Buddy Overall Jeans (Blue)",
@@ -105,12 +105,13 @@
   "Two-handed Sword Attack Scroll: Chaos",
   "Wand Magic Attack Scroll: Chaos",
   "Shield DEF Scroll: Chaos",
-  "Earring Crit. Damage Scroll: Chaos"
+  "Earring Crit. Damage Scroll: Chaos",
+  "Pet Equip Jump Scroll: Chaos"
  ],
  "implausible": [
   [
    "Sky Blue Laced Cap",
-   114999,
+   115555,
    1999
   ]
  ]

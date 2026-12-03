@@ -518,13 +518,21 @@ function view(h) {
   const c = h.slug ? KSBMarket.planFor(catalog[h.slug] || null, pr, todayStr()) : null;
   const hist = parseHist(pr && pr.h);
   let p = pr && pr.p != null ? pr.p : (hist.length ? hist[hist.length - 1][1] : null);
-  let prev = hist.length > 1 ? hist[hist.length - 2][1] : null, mine = false;
+  let prev = hist.length > 1 ? hist[hist.length - 2][1] : null, mine = false, live = false;
+  const usual = p, rs = h.slug ? recentSales(pr, h.slug) : null;
+  if (rs && rs.live && p != null) { p = rs.recent; live = true; }
   const my = h.slug && pf.my ? pf.my[h.slug] : null;
-  if (my && my.p && (!prices.asOf || my.at > prices.asOf)) { prev = p; p = my.p; mine = true; }
+  if (my && my.p && (!prices.asOf || my.at > prices.asOf) && !(live && new Date(rs.t) > new Date(my.at))) { prev = usual; p = my.p; mine = true; live = false; }
   const sig = signalFor(c, p, todayStr(), !!h.slug);
   if (c && c.auto && sig.key !== "name") sig.auto = true;
+  // The signals come from week-long patterns in the usual price. When the last few sales have moved well away
+  // from that price against the signal, say so on the signal instead of leaving the two to disagree.
+  if (live && Math.abs(rs.gap) >= 0.07 && ["keep", "later", "sell"].includes(sig.key) && (rs.gap < 0) === (sig.key !== "sell")) {
+    sig.label += rs.gap < 0 ? " · falling" : " · rising";
+    sig.why = (sig.why ? sig.why + " " : "") + "But its last " + rs.k + " sales went at about " + kfmt(rs.recent) + ", " + pct(rs.gap) + " against the usual price, so it is " + (rs.gap < 0 ? "falling" : "rising") + " right now and that pattern may not fit. Check its recent sales before you rely on it.";
+  }
   const cost = h.slug && pf.cost && pf.cost[h.slug] > 0 ? pf.cost[h.slug] : null;      // what you paid for one, if you entered it
-  return { h, c, pr, hist, p, prev, mine, sig, cost, gain: cost && p != null ? p / cost - 1 : null, trash: !mine && !!h.slug && KSBMarket.trash(catalog[h.slug], pr, todayStr()), val: p != null ? p * h.qty : null, day: p != null && prev ? p / prev - 1 : null, peak: hist.length ? Math.max(p || 0, ...hist.map((x) => x[1])) : p };
+  return { h, c, pr, hist, p, prev, mine, live, usual, rs, sig, cost, gain: cost && p != null ? p / cost - 1 : null, trash: !mine && !!h.slug && KSBMarket.trash(catalog[h.slug], pr, todayStr()), val: p != null ? p * h.qty : null, day: p != null && prev ? p / prev - 1 : null, peak: hist.length ? Math.max(p || 0, ...hist.map((x) => x[1])) : p };
 }
 
 /* ---------- saving (this browser only) ---------- */
@@ -537,6 +545,8 @@ function normal(d) {
     sold: (Array.isArray(d.sold) ? d.sold : []).filter((x) => x && x.name && +x.price > 0).slice(0, 200).map((x) => Object.assign({ name: String(x.name).slice(0, 80), price: +x.price, at: String(x.at || "") }, +x.cost > 0 ? { cost: Math.round(+x.cost) } : null)),
     my: d.my && typeof d.my === "object" ? d.my : {},
     cost: Object.fromEntries(Object.entries(d.cost && typeof d.cost === "object" ? d.cost : {}).filter(([k, v]) => typeof k === "string" && +v > 0).map(([k, v]) => [k, Math.round(+v)])),
+    sh: Object.fromEntries(Object.entries(d.sh && typeof d.sh === "object" ? d.sh : {}).filter(([k, v]) => v && typeof v.t === "string" && +v.sold > 0 && +v.n >= 5 && Date.now() - new Date(v.t).getTime() < 30 * 36e5)
+      .map(([k, v]) => [k, { t: v.t, n: +v.n, sold: +v.sold, soldLo: +v.soldLo || +v.sold, soldHi: +v.soldHi || +v.sold, span: +v.span || 0, last: +v.last || null, s: (Array.isArray(v.s) ? v.s : []).filter((x) => Array.isArray(x) && +x[1] > 0).slice(0, 30).map((x) => [+x[0] || 0, +x[1]]) }])),
   };
 }
 function changed() {
@@ -710,7 +720,7 @@ function bucketColor(key) { const b = BUCKETS.find((x) => x.key === key); return
 const tiered = (slug) => !!(KSBMarket.crateStats()[(catalog[slug] || {}).c] || {}).common;
 function rowFor(v) {
   const h = v.h, c = v.c;
-  const sub = el("span", null, c && c.c ? el("i", { class: "tag", style: "font-style:normal", title: c.r ? "Drops from the " + c.c + " crate " + c.r + " of the time" : null, text: c.c + (c.r ? " · " + c.r : "") }) : null, h.ok === false ? el("i", { class: "tag warn", style: "font-style:normal", text: h.slug ? "CONFIRM NAME" : "UNNAMED" }) : null, v.trash ? el("i", { class: "tag", style: "font-style:normal", text: tiered(h.slug) ? "TRASH" : "TRASH?" }) : null, (() => { const r = recentSales(v.pr); return r && Math.abs(r.gap) >= 0.05 ? el("i", { class: "tag " + (r.gap > 0 ? "hot" : "warn"), style: "font-style:normal", title: "The middle of the last " + r.n + " sales is " + kfmt(r.sold), text: "SELLING " + pct(r.gap) }) : null; })(), "×" + h.qty + (v.p != null && h.qty > 1 ? " · " + kfmt(v.val) + " total" : ""), v.gain != null ? el("span", { class: "paid delta " + (v.gain > 0 ? "up" : v.gain < 0 ? "down" : "flat"), title: "You paid " + full(v.cost) + " each", text: pct(v.gain) + " on " + kfmt(v.cost) }) : null);
+  const sub = el("span", null, c && c.c ? el("i", { class: "tag", style: "font-style:normal", title: c.r ? "Drops from the " + c.c + " crate " + c.r + " of the time" : null, text: c.c + (c.r ? " · " + c.r : "") }) : null, h.ok === false ? el("i", { class: "tag warn", style: "font-style:normal", text: h.slug ? "CONFIRM NAME" : "UNNAMED" }) : null, v.trash ? el("i", { class: "tag", style: "font-style:normal", text: tiered(h.slug) ? "TRASH" : "TRASH?" }) : null, (() => { const r = v.rs; return r && Math.abs(r.gap) >= 0.05 ? el("i", { class: "tag " + (r.gap > 0 ? "hot" : "warn"), style: "font-style:normal", title: "The last " + r.k + " sales went at about " + kfmt(r.recent) + ", against a usual price of " + kfmt(v.usual) + (v.live ? ". The price shown is the recent one." : ""), text: "SELLING " + pct(r.gap) }) : null; })(), "×" + h.qty + (v.p != null && h.qty > 1 ? " · " + kfmt(v.val) + " total" : ""), v.gain != null ? el("span", { class: "paid delta " + (v.gain > 0 ? "up" : v.gain < 0 ? "down" : "flat"), title: "You paid " + full(v.cost) + " each", text: pct(v.gain) + " on " + kfmt(v.cost) }) : null);
   return el("button", { class: "row", "data-id": h.id, onclick: () => { sel = h.id; render(); if (window.matchMedia("(max-width:860px)").matches) $("#detail").scrollIntoView({ behavior: "smooth", block: "start" }); } },
     el("div", { class: "who" }, (h.icon || dictIcon(h.slug)) ? el("img", { class: "ico", src: h.icon || dictIcon(h.slug), alt: "" }) : null, el("div", { class: "nm" }, el("b", { text: h.name }), sub)),
     el("div", { class: "spark" }, spark(v.hist)),
@@ -776,13 +786,13 @@ function renderDetail(v) {
   add("Peak seen", v.peak ? full(v.peak) + (v.p ? " (" + pct(v.p / v.peak - 1) + ")" : "") : null);
   add("Sellers on tracker", v.pr && v.pr.s != null ? String(v.pr.s) : null);
   add("Trash NX", v.trash ? (tiered(h.slug) ? "Yes: at its crate's floor, not a rare drop, not an accessory" : "Probably: at its crate's floor, drop rate not checked yet") : null);
-  const rs = recentSales(v.pr);
+  const rs = v.rs;
   if (rs) {
-    add("Last sold", full(rs.last) + (rs.s && rs.s.length ? ", " + (rs.s[0][0] < 1 ? "just before" : rs.s[0][0] < 90 ? rs.s[0][0] + " min before" : Math.round(rs.s[0][0] / 60) + " h before") + " the read" : ""));
-    add("Recent sales", "middle " + kfmt(rs.sold) + " of " + rs.n + " (" + kfmt(rs.soldLo) + " to " + kfmt(rs.soldHi) + ", " + spanStr(rs.span) + ")" + (Math.abs(rs.gap) >= 0.05 ? " · " + pct(rs.gap) + " against the usual price" : ""));
+    add("Last sold", !rs.last ? null : full(rs.last) + (rs.s && rs.s.length ? ", " + (rs.s[0][0] < 1 ? "just before" : rs.s[0][0] < 90 ? rs.s[0][0] + " min before" : Math.round(rs.s[0][0] / 60) + " h before") + " the read" : ""));
+    add("Recent sales", "last " + rs.k + " at about " + kfmt(rs.recent) + " · " + (rs.n > rs.k ? "all " + rs.n + " read: " : "") + kfmt(rs.soldLo) + " to " + kfmt(rs.soldHi) + ", " + spanStr(rs.span) + (Math.abs(rs.gap) >= 0.05 ? " · " + pct(rs.gap) + " against the usual price of " + kfmt(v.usual) : ""));
     add("Shops asking", rs.ask ? "middle " + kfmt(rs.ask) + ", cheapest " + kfmt(rs.askLo) : null);
   }
-  add("Price source", v.p == null ? null : v.mine ? "Your in-game price" : v.pr && v.pr.t ? cozySource(h.slug, v.pr.t) : "Tracker sale median");
+  add("Price source", v.p == null ? null : v.mine ? "Your in-game price" : v.live ? el("span", null, "Middle of the last " + rs.k + " sales on ", el("a", { href: "https://cozy.markets/items/" + ((catalog[h.slug] || {}).id || ""), target: "_blank", rel: "noopener", text: "Cozy Markets" }), ", " + (rs.pasted ? "pasted " : "read ") + agoStr(rs.age) + " · usual price " + kfmt(v.usual)) : v.pr && v.pr.t ? cozySource(h.slug, v.pr.t) : "Tracker sale median");
   if (c) { add("Supply ends", c.e ? shortDate(c.e) : null); add("Buy at or below", c.buy ? full(c.buy) : null); add("Sell at or above", c.sell ? full(c.sell) : null); add("Review by", c.reviewBy ? shortDate(c.reviewBy) + " · floor " + kfmt(c.floor) : null); }
   d.append(kv);
   const ask = h.slug && v.p != null ? askBlock(v) : null; if (ask) d.append(ask);
@@ -813,15 +823,47 @@ function renderDetail(v) {
   }
   more.append(el("div", { class: "line" }, el("label", { for: "rename", text: "Name" }), nameIn, el("button", { class: "btn", text: h.ok === false ? "Confirm name" : "Rename", onclick: setName })));
   acts.append(more);
+  if (h.slug && v.pr && v.pr.p != null) {
+    const id = (catalog[h.slug] || {}).id, had = pf.sh && pf.sh[h.slug];
+    const box = el("textarea", { class: "in", id: "salesPaste", rows: "3", placeholder: "Paste the copied page here", "aria-label": "Text copied from this item's Cozy Markets page", style: "width:100%;resize:vertical;font-size:12px" });
+    const note = el("p", { class: "msg" }); let sure = false;
+    const useSales = () => {
+      const r = parseCozySales(box.value);
+      if (r.n < 5) { note.textContent = r.n ? "Found only " + r.n + (r.n === 1 ? " sale" : " sales") + ". On Cozy Markets, set the price history to Sold, then copy the page again." : "No sales found in that text. Copy the whole item page with its price history set to Sold."; return; }
+      if (!sure && !box.value.toLowerCase().includes(h.name.toLowerCase())) { sure = true; note.textContent = "That text doesn't mention " + h.name + ". If it is the right page, press the button again."; return; }
+      pf.sh = pf.sh || {}; pf.sh[h.slug] = r; changed();
+    };
+    acts.append(el("details", null, el("summary", { text: "Use the latest sales from Cozy Markets" }),
+      el("p", { class: "msg" }, "Open ", el("a", { href: id ? "https://cozy.markets/items/" + id : "https://cozy.markets", target: "_blank", rel: "noopener", text: "this item on Cozy Markets" }), ", set its price history to Sold, select the whole page, copy it and paste it here. The middle of the last " + LAST_SALES + " sales then stands in for the usual price for " + LIVE_HOURS + " hours, in this browser only."),
+      box, el("div", { class: "line" }, el("button", { class: "btn", text: "Use these sales", onclick: useSales }), had ? el("button", { class: "btn ghost", text: "Forget pasted sales", onclick: () => { delete pf.sh[h.slug]; changed(); } }) : null), note));
+  }
   // the form sits right under the price, so it is in view without scrolling past the chart and the estimates
   d.children[1].after(acts);
 }
-// Recent sales read from the item's own Cozy page. They count as fresh for 12 hours and need five sales.
+// Recent sales of one item, read from its own Cozy Markets page: saved with the prices (pr.sh) or pasted in
+// this browser (pf.sh), whichever is newer. `recent` is the middle of the newest eight, which is what the
+// item is selling for right now. It stands in for the usual price for 12 hours (the usual price covers about
+// a day of sales, so it lags when an item moves) and needs five sales.
+const LAST_SALES = 8, LIVE_HOURS = 12;
+const middle = (a) => { a = a.slice().sort((x, y) => x - y); const n = a.length; return n ? (n % 2 ? a[(n - 1) / 2] : Math.round((a[n / 2 - 1] + a[n / 2]) / 2)) : 0; };
+function parseCozySales(text) {
+  const t = String(text || "").replace(/\s+/g, " "), re = /(just now|\d+\s?[smhdw]\s+ago)((?:(?!\bago\b|Report).){0,140}?)\bSOLD\s+~?(\d[\d.,]*)\s?([kmb]?)(?![a-z])/g, s = [];
+  for (let m; (m = re.exec(t)) && s.length < 60;) {
+    const a = /(\d+)\s?([smhdw])/.exec(m[1]), age = a ? Math.round(+a[1] * { s: 1 / 60, m: 1, h: 60, d: 1440, w: 10080 }[a[2]]) : 0;
+    const p = Math.round(parseFloat(m[3].replace(/,/g, "")) * ({ k: 1e3, m: 1e6, b: 1e9 }[m[4]] || 1));
+    if (p > 0) s.push([age, p]);
+  }
+  const ps = s.map((x) => x[1]);
+  return { t: new Date().toISOString(), n: s.length, sold: middle(ps), soldLo: Math.min(...ps), soldHi: Math.max(...ps), span: s.reduce((x, y) => Math.max(x, y[0]), 0), last: ps[0] || null, s: s.slice(0, 30) };
+}
 const spanStr = (m) => m < 90 ? "the last " + Math.max(1, Math.round(m)) + " minutes" : m < 2880 ? "the last " + Math.round(m / 60) + " hours" : "the last " + Math.round(m / 1440) + " days";
-function recentSales(pr) {
-  const sh = pr && pr.sh; if (!sh || !sh.t || !(sh.n >= 5) || !(sh.sold > 0)) return null;
-  const age = (Date.now() - new Date(sh.t).getTime()) / 36e5; if (!(age < 30)) return null;   // item pages are read about once a day
-  return Object.assign({ age, gap: pr.p > 0 ? sh.sold / pr.p - 1 : 0 }, sh);
+function recentSales(pr, slug) {
+  const mine = slug && pf.sh ? pf.sh[slug] : null, pub = pr && pr.sh;
+  const sh = mine && (!pub || new Date(mine.t) > new Date(pub.t)) ? mine : pub;
+  if (!sh || !sh.t || !(sh.n >= 5) || !(sh.sold > 0)) return null;
+  const age = (Date.now() - new Date(sh.t).getTime()) / 36e5; if (!(age < 30)) return null;
+  const top = Array.isArray(sh.s) && sh.s.length >= 5 ? sh.s.slice(0, LAST_SALES).map((x) => x[1]) : null, recent = top ? middle(top) : sh.sold;
+  return Object.assign({ age, pasted: sh === mine, recent, k: top ? top.length : sh.n, live: age < LIVE_HOURS, gap: pr && pr.p > 0 ? recent / pr.p - 1 : 0 }, sh);
 }
 // Asking price: a slider from 15% under today's price to 30% over, with what the sale records say about
 // each price. The numbers come from KSBMarket.sellModel and are estimates.
@@ -829,7 +871,7 @@ const nice = (x) => { if (!(x > 0)) return 0; const m = x < 100000 ? 500 : x < 1
 const waitStr = (d) => d < 1 / 24 ? "under an hour" : d < 0.75 ? "about " + Math.max(1, Math.round(d * 24)) + (Math.round(d * 24) <= 1 ? " hour" : " hours") : d < 1.5 ? "about a day" : d < 60 ? "about " + Math.round(d) + " days" : "over two months";
 const chanceStr = (x) => x >= 0.995 ? "99%+" : x < 0.01 ? "under 1%" : Math.round(x * 100) + "%";
 function askBlock(v) {
-  const rs = recentSales(v.pr), m = KSBMarket.sellModel(v.pr, rs ? rs.sold : v.p); if (!m) return null;
+  const rs = v.rs, m = KSBMarket.sellModel(v.pr, rs ? rs.recent : v.p); if (!m) return null;
   const falling = v.sig.key === "sell" || (v.day != null && v.day <= -0.03) || KSBMarket.trend7(v.pr, todayStr()) <= -0.1;
   const quick = nice(m.priceFor(1)), mid = nice(m.priceFor(3)), patient = nice(m.priceFor(7)), rec = falling ? quick : mid;
   const box = el("section", { class: "ask", "aria-label": "Asking price" });
@@ -910,7 +952,7 @@ $("#copyBtn").addEventListener("click", async () => {
 });
 
 /* ---------- update and reset ---------- */
-const BUILD = "2026-12-02 00:35 PT";
+const BUILD = "2026-12-02 20:40 PT";
 async function freshReload() {
   // Re-download every file past the browser's cache, then reload: the same result as a hard refresh.
   const files = ["./", "index.html", "scan.js", "scan-core.js", "market.js", "data/prices.json", "data/catalog.json", "data/model.json", "data/icons.json"];
@@ -1002,7 +1044,7 @@ function sits(v) {
     + (pr.v ? " About " + (pr.v >= 10 ? Math.round(pr.v) : pr.v) + " sell a day" + (pr.st != null ? ", and " + Math.round(pr.st * 100) + "% of the listings the tracker saw ended in a sale." : ".") : "")
     + (prices.tracker && prices.tracker.updatedAt ? " Market tracker, " + shortDate(prices.tracker.updatedAt) + "." : "")]);
   const sh = pr.sh;
-  if (sh) out.push(["Asked against paid", "Shops were asking about " + kfmt(sh.ask) + ", the cheapest " + kfmt(sh.askLo) + ". The last " + sh.n + " sales went for " + kfmt(sh.soldLo) + " to " + kfmt(sh.soldHi) + ", mostly around " + kfmt(sh.sold)
+  if (sh && sh.ask) out.push(["Asked against paid", "Shops were asking about " + kfmt(sh.ask) + ", the cheapest " + kfmt(sh.askLo) + ". The last " + sh.n + " sales went for " + kfmt(sh.soldLo) + " to " + kfmt(sh.soldHi) + ", mostly around " + kfmt(sh.sold)
     + ". " + (sh.ask >= sh.sold ? "That puts asking prices " + Math.round((sh.ask / sh.sold - 1) * 100) + "% above what buyers paid." : "The middle listing is below what buyers just paid, which usually means cheap listings are stale or about to be bought.") + " Read from Cozy Markets, " + timeStr(sh.t) + "."]);
   else if (pr.q && p > pr.q[1] * 1.03) out.push(["Asked against paid", "The usual shop price (" + kfmt(p) + ") is above where sales have landed (" + kfmt(pr.q[0]) + " to " + kfmt(pr.q[1]) + "), so shops are asking more than buyers have been paying."]);
   return out;
@@ -1024,7 +1066,7 @@ function renderLookup() {
   body.append(chart(v));
   // the buyer's side, in one box
   const sh = pr.sh, lines = [];
-  if (sh) lines.push(sh.ask >= sh.sold ? "Aim for about " + kfmt(sh.sold) + ", the price it has been selling at, not the " + kfmt(sh.ask) + " most shops ask." : "It has been selling at about " + kfmt(sh.sold) + ", above the middle listing of " + kfmt(sh.ask) + ", so a listing under " + kfmt(sh.sold) + " is a buy if it is real.");
+  if (sh && sh.ask) lines.push(sh.ask >= sh.sold ? "Aim for about " + kfmt(sh.sold) + ", the price it has been selling at, not the " + kfmt(sh.ask) + " most shops ask." : "It has been selling at about " + kfmt(sh.sold) + ", above the middle listing of " + kfmt(sh.ask) + ", so a listing under " + kfmt(sh.sold) + " is a buy if it is real.");
   else if (pr.q) lines.push("Recent sales landed between " + kfmt(pr.q[0]) + " and " + kfmt(pr.q[1]) + "; a shop priced above that is asking more than buyers have paid.");
   if (c.buy) lines.push("Its saved buy level is " + kfmt(c.buy) + ". Today's price is " + (v.p <= c.buy ? "at or under it." : Math.round((v.p / c.buy - 1) * 100) + "% above it."));
   if (c.note) lines.push(c.note);

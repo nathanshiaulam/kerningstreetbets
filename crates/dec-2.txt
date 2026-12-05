@@ -1,0 +1,51 @@
+# Mystery Fashion Crate, Dec 2 rotation. Name | slot | rate, from Nexon's published rates (they add up to 100%).
+Gothic Mini Hat | Hat | 2%
+Gothic Headband | Hat | 2%
+Gothic Overall | Overall | 2%
+Gothic Boots | Shoes | 2%
+Khaki Goggled Beanie | Hat | 1%
+Black Snowboard Helmet | Hat | 1%
+Black Snowboard Overall | Overall | 2%
+Yellow Snowboard Top | Top | 2%
+Yellow Snowboard Pants | Bottom | 2%
+Snowboard Boots | Shoes | 2%
+Bat Costume Hood | Hat | 2.5%
+Bat Costume Sweater | Top | 2.5%
+Dark Purple Jeans | Bottom | 2.5%
+Black High Tops | Shoes | 2.5%
+Eye Scar | Face accessory | 1%
+Angora Hat | Hat | 2%
+Paper Boat Hat | Hat | 1%
+Newspaper Cape | Cape | 1.5%
+Ramling Hair Pin | Hat | 2%
+Ramling PJs | Overall | 2%
+Ramling Slippers | Shoes | 2%
+Ramling Fur Glove | Gloves | 2%
+Pink Wool Jacket | Top | 2.5%
+Vintage Hoodie Jacket | Top | 2.5%
+Red Turtleneck Sweater | Top | 2.5%
+Blue Down Parka | Top | 2.5%
+Denim Skirt & Striped Sox | Bottom | 2.5%
+Rolled-Up Jeans | Bottom | 2.5%
+Hip Hop Jeans | Bottom | 2.5%
+Apple Bubble Gum | Face accessory | 1%
+Pink Angel Wing Cap | Hat | 2.5%
+Pink Angel Uniform | Overall | 2.5%
+Pink Angel Syringe | Any weapon | 1%
+Pink Angel Wing Shoes | Shoes | 2.5%
+Pink Ribbon | Cape | 1%
+Black Rider Jacket | Top | 2%
+Bohemian Hooded Jacket | Top | 2%
+Red Wild Pants | Bottom | 2.5%
+Cargo Pants | Bottom | 2%
+Frog Claw | Claw only | 2%
+Big Kimono | Overall | 2%
+Coastal Winter Wear | Overall | 2%
+Navy Blue Au Luxe | Overall | 2%
+Sky Blue Padded Coat | Overall | 2%
+Japanesque Dress | Overall | 2%
+Kimono Shoes | Shoes | 2%
+Angora Mustang | Top | 2%
+Orange Pea Coat | Top | 2%
+White Faded Jeans | Bottom | 2%
+Snowflake Gloves | Gloves | 2%

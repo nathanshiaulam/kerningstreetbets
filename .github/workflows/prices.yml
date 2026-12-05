@@ -9,6 +9,7 @@ on:
       - ".github/workflows/prices.yml"
 permissions:
   contents: write
+  actions: write      # to start the icon job when new items join the catalog
 concurrency:
   group: prices
   cancel-in-progress: false
@@ -32,3 +33,10 @@ jobs:
           out=$(git commit -m "Refresh prices" 2>&1) || { echo "::error title=Commit failed::${out//$'\n'/ }"; exit 1; }
           out=$(git push 2>&1) || out=$(git pull --rebase 2>&1 && git push 2>&1) || { echo "::error title=Push failed::${out//$'\n'/ }"; exit 1; }
           echo "::notice title=Prices::Committed a refresh"
+      - name: Sign new items for the scanner
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # New cash items (a new crate's pieces) need an icon signature before the scanner can name them.
+          added=$(node -e 'try{console.log(JSON.parse(require("fs").readFileSync("data/refresh-log.json","utf8")).added||0)}catch(e){console.log(0)}')
+          if [ "$added" -gt 0 ]; then gh workflow run icons.yml --ref main && echo "::notice title=Icons::$added new items, icon job started"; fi

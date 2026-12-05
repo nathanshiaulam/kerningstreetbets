@@ -96,3 +96,11 @@ The history is short (eight weeks, four closed crates, and a period in which eve
 The headline figure is the items at their latest prices plus the mesos on hand, with the split shown under it and the mesos as a striped segment of the bar. The mesos box takes `1,250,000`, `1.25m` or `650k`; recording a sale adds the sale price to it.
 
 Under the signal bar, "By crate" shows how the item value is spread across crates, largest first, with each crate's share, value, item count and whether it has closed. Mesos on hand are not part of it. Clicking a crate shows only that crate in the holdings list (click it again, or the chip that appears, to clear it), and it combines with the signal filters. The signal bar and its legend are clickable the same way, and "No signal" is its own bucket, separate from "Sell anytime".
+
+## Adding a new crate
+
+New crate pieces reach the catalog on their own: the tracker job adds any cash item it has not seen (by name, with the day it first appeared), the Cozy job gives it a price, and the icon job gives it a scanner signature. The icon job runs daily and is also started by the tracker job whenever it adds items. What those jobs cannot know is which crate a piece belongs to and its drop rate, and the signals need both. That part is one command, from the rates Nexon publishes for the crate:
+
+    python3 scripts/add-crate.py "DEC 2" --name "Dec 2 crate" --start 2026-12-02 --end 2026-12-15 crates/dec-2.txt
+
+The file lists `Name | slot | rate` per line (see `crates/dec-2.txt`). The script refuses a list whose rates do not add up to 100%, fills in pieces already in the catalog, and adds the rest. `--end` is the last day of sale in Pacific time.

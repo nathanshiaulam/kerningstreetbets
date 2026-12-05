@@ -1,7 +1,7 @@
 name: Build icon signatures
 on:
   schedule:
-    - cron: "47 10 * * 1"
+    - cron: "47 10 * * *"      # daily: items already signed are skipped, so a run with nothing new is one small request
   workflow_dispatch:
   push:
     paths:

@@ -39,7 +39,7 @@ try {
     if (!/cash|cosmetic/i.test(String(it.k)) || known.has(norm(it.n)) || !it.n) continue;
     const slug = catalog.items[it.s] ? slugify(it.n) + "-2" : it.s || slugify(it.n);
     if (catalog.items[slug]) continue;
-    catalog.items[slug] = { n: it.n }; known.add(norm(it.n)); log.added++;
+    catalog.items[slug] = { n: it.n, a: now.toISOString().slice(0, 10) }; known.add(norm(it.n)); log.added++;   // a: the day it first appeared
   }
 
   log.matched = 0; log.changed = 0; log.kept = 0; log.unmatched = [];

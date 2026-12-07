@@ -1,5 +1,5 @@
 {
- "ranAt": "2026-12-07T00:20:00.272Z",
+ "ranAt": "2026-12-07T08:33:13.303Z",
  "ok": true,
  "status": 200,
  "updatedAt": "2026-12-06T12:30:56+00:00",
@@ -83,8 +83,8 @@
  ],
  "added": 0,
  "matched": 613,
- "changed": 0,
- "kept": 590,
+ "changed": 1,
+ "kept": 589,
  "unmatched": [
   "Buddy Overall Jeans (Blue or Red)",
   "Claw Attack Scroll: Chaos",

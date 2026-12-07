@@ -1,5 +1,5 @@
 {
- "ranAt": "2026-12-06T17:56:46.797Z",
+ "ranAt": "2026-12-07T00:20:00.272Z",
  "ok": true,
  "status": 200,
  "updatedAt": "2026-12-06T12:30:56+00:00",
@@ -83,7 +83,7 @@
  ],
  "added": 0,
  "matched": 613,
- "changed": 3,
+ "changed": 0,
  "kept": 590,
  "unmatched": [
   "Buddy Overall Jeans (Blue or Red)",

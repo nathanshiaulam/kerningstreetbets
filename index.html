@@ -785,7 +785,7 @@ function renderDetail(v) {
   }
   add("Peak seen", v.peak ? full(v.peak) + (v.p ? " (" + pct(v.p / v.peak - 1) + ")" : "") : null);
   add("Sellers on tracker", v.pr && v.pr.s != null ? String(v.pr.s) : null);
-  add("Trash NX", v.trash ? (tiered(h.slug) ? "Yes: at its crate's floor, not a rare drop, not an accessory" : "Probably: at its crate's floor, drop rate not checked yet") : null);
+  add("Trash NX", v.trash ? (tiered(h.slug) ? "Yes" : "Probably (drop rate not checked yet)") + ": priced like its crate's clearest trash (about " + kfmt(v.trash.p) + ")" + (v.trash.t != null ? " and not rising faster than it (" + pct(v.trash.t) + " on the week)" : "") + ". Not a rare drop, not an accessory" : null);
   const rs = v.rs;
   if (rs) {
     add("Last sold", !rs.last ? null : full(rs.last) + (rs.s && rs.s.length ? ", " + (rs.s[0][0] < 1 ? "just before" : rs.s[0][0] < 90 ? rs.s[0][0] + " min before" : Math.round(rs.s[0][0] / 60) + " h before") + " the read" : ""));
@@ -952,7 +952,7 @@ $("#copyBtn").addEventListener("click", async () => {
 });
 
 /* ---------- update and reset ---------- */
-const BUILD = "2026-12-08 23:10 PT";
+const BUILD = "2026-12-09 00:40 PT";
 async function freshReload() {
   // Re-download every file past the browser's cache, then reload: the same result as a hard refresh.
   const files = ["./", "index.html", "scan.js", "scan-core.js", "market.js", "data/prices.json", "data/catalog.json", "data/model.json", "data/icons.json"];

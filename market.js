@@ -31,6 +31,21 @@
       const rs = odds[k] || [], common = rs.length >= size[k] * 0.9 ? 100 / size[k] : null;
       stats[k] = { floor: half[half.length >> 1], scarce: ls.length >= 10 ? ls[Math.floor(ls.length / 10)] : 0, n: ps.length, common };
     }
+    // The reference bucket: the pieces of each crate that are trash beyond argument. Of the pieces that could
+    // be trash at all (see `plain`), it is the cheapest third, less any with under a quarter of the usual listings, since a
+    // thinly listed piece is scarce and not trash. Its middle price and middle change over the week are what
+    // every other piece is measured against. A crate with too few such pieces has no bucket and no trash.
+    const mid = (a) => { a = a.slice().sort((x, y) => x - y); const n = a.length; return n ? (n % 2 ? a[(n - 1) / 2] : (a[n / 2 - 1] + a[n / 2]) / 2) : null; };
+    for (const k in stats) {
+      const st = stats[k], cand = [];
+      for (const s in catalog) { const c = catalog[s], pr = prices.items[s]; if (c.c === k && pr && pr.p > 0 && plain(c, pr, st)) cand.push(pr); }
+      if (cand.length < 6) continue;
+      cand.sort((a, b) => a.p - b.p);
+      const usual = mid(cand.map((x) => x.l || 0)), core = cand.slice(0, Math.max(4, Math.round(cand.length / 3))).filter((x) => (x.l || 0) >= usual * 0.25);
+      if (core.length < 3) continue;
+      const moves = core.map((x) => trend7(x)).filter((x) => x != null);
+      st.junk = { p: mid(core.map((x) => x.p)), t: moves.length >= 3 ? mid(moves) : null, n: core.length };
+    }
     statsFor = prices.asOf + Object.keys(catalog).length;
     return stats;
   }
@@ -46,18 +61,30 @@
     }
     return typeof pr.tr === "number" ? pr.tr : null;
   }
-  // "Trash": a crate item nobody would miss, the kind to trade in for Aurora Stamps. It must sit within 12%
-  // of its crate's floor with no rise over the week and no hand-set plan, drop at least as often as an even
-  // share of its crate (a rarer piece is never trash, however cheap), and not be an accessory: face and eye
-  // pieces, earrings and rings have held premiums before, so they are a sell, not stamp fodder.
-  const ACCESSORY = /face|eye|earring|ring/i;
-  function trash(c, pr, today) {
-    if (!c || !c.c || !pr || !(pr.p > 0) || c.plan || c.buy || c.sell || ACCESSORY.test(c.f || "")) return false;
-    const st = crateStats()[c.c]; if (!st) return false;
-    if (pr.p > st.floor * 1.12 || trend7(pr, today) > 0.1) return false;
+  // "Trash": a crate item nobody would miss, the kind to trade in for Aurora Stamps.
+  // First, what could be trash at all (`plain`): it drops at least as often as an even share of its crate (a
+  // rarer piece is never trash, however cheap) and is not an accessory: face and eye pieces, earrings and
+  // rings have held premiums before, so they are a sell, not stamp fodder.
+  // Then it has to behave like the crate's reference bucket (see crateStats): priced within 6% of the
+  // bucket's middle price or under it, and not rising faster than the bucket, give or take 10 points on the
+  // week. Comparing with the bucket, and not with a fixed "has not risen" rule, is what keeps the test
+  // honest when the whole market moves: trash that rises 30% with everything else is still trash, and a
+  // cheap piece rising faster than the trash has buyers of its own. A piece that has risen less than the
+  // trash and now costs the same has only lost a premium, so it counts.
+  const ACCESSORY = /face|eye|earring|ring/i, TRASH_PRICE = 1.06, TRASH_MOVE = 0.10;
+  function plain(c, pr, st) {
+    if (!c || !c.c || c.plan || c.buy || c.sell || ACCESSORY.test(c.f || "")) return false;
     if (st.common) return parseFloat(c.r) >= st.common - 1e-9;
     if (parseFloat(c.r) < 2) return false;                        // a saved rate from a rare tier rules it out even without the full table
     return !(st.scarce && pr.l > 0 && pr.l <= st.scarce);
+  }
+  // Returns the bucket it matched ({ p, t, n }) or false.
+  function trash(c, pr, today) {
+    if (!c || !c.c || !pr || !(pr.p > 0)) return false;
+    const st = crateStats()[c.c]; if (!st || !st.junk || !plain(c, pr, st)) return false;
+    const j = st.junk; if (pr.p > j.p * TRASH_PRICE) return false;
+    if (j.t == null) return j;                                    // the bucket has no week of history yet: price alone
+    const t = trend7(pr, today); return t != null && t - j.t <= TRASH_MOVE ? j : false;
   }
   const pctTxt = (x) => Math.round(Math.abs(x) * 100) + "%";
 
@@ -119,7 +146,8 @@
     if (!s) { out.note = c && c.c ? "No crate dates are saved for this item, so there is nothing to base a signal on." : "Not from a Mystery Fashion Crate, so supply never ends. Sell whenever you want the mesos."; return out; }
     const p = pr.p, cr = s.cr, name = cr.name, f = forecast(c, pr, today);
     out.fc = f;
-    if (s.level === "floor") { out.note = "It sits at the floor of the " + name + ", about " + kfmt(s.st.floor) + ", so there is nothing to wait for."; return out; }
+    const junk = trash(c, pr, today);
+    if (junk) { out.note = "It is priced like the clearest trash of the " + name + " (about " + kfmt(junk.p) + ")" + (junk.t != null ? " and has not risen faster than it over the week (the trash is " + (junk.t >= 0 ? "up " : "down ") + pctTxt(junk.t) + ")" : "") + ", so there is nothing to wait for."; return out; }
     if (!f) { out.note = "There is not enough price history for items in this situation to say which way it leans."; return out; }
     if (s.phase === "closing" || s.phase === "last") {
       // while the crate is open, the question is what the same kind of item did once its crate had closed

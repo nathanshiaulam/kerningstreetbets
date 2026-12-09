@@ -137,7 +137,16 @@
     // A slot is boxed in by white lines. If any side's line is hidden for more than a sliver, something
     // (a tooltip, the pointer) is over the slot and its picture can't be trusted. The line is looked for
     // in a small window, so being a pixel off doesn't matter.
-    const lit = (x, y) => { x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= W || y >= H) return false; const k = (y * W + x) * 4; return d[k] >= 232 && d[k + 1] >= 232 && d[k + 2] >= 232; };
+    // A point of a line shows when its pixel is white or nearly so (a capture that is not at a whole number
+    // of screen pixels per game pixel blurs the line into the slot beside it), or bright with a tint: the
+    // game draws a yellow-orange frame over the lines of a highlighted slot, and glowing icons (flames,
+    // sparkles) tint the lines next to them. The slot background, a tooltip and the pointer's outline are
+    // all darker than either.
+    const lit = (x, y) => {
+      x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= W || y >= H) return false;
+      const k = (y * W + x) * 4, r = d[k], g = d[k + 1], b = d[k + 2];
+      return (r >= 226 && g >= 226 && b >= 222) || (Math.max(r, g, b) >= 240 && r + g + b >= 440);
+    };
     const OFFS = [0, -0.5, 0.5, -1, 1], ALONG = [0.12, 0.31, 0.5, 0.69, 0.88];
     const side = (q, horiz, at) => { let n = 0; for (const t of ALONG) for (const o of OFFS) if (horiz ? lit(q.x + q.w * t, at + o * s) : lit(at + o * s, q.y + q.h * t)) { n++; break; } return n; };
     // Read all four lines of every slot first: [left, right, above, below], each 0 to 5 points found.

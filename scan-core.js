@@ -569,8 +569,22 @@
       if (d < b1.d) { b2 = b1; b1 = { d, i: k }; } else if (d < b2.d) b2 = { d, i: k };
     }
     if (b1.i < 0) return null;
-    const near = b2.i >= 0 && b2.d < Math.max(b1.d * 1.3, b1.d + 6);
-    return { slug: sigs[b1.i].slug, name: sigs[b1.i].name, d: b1.d, second: b2.d, sure: b1.d <= 26 && !near, twin: b1.d <= 26 && near ? sigs[b2.i].name : null };
+    const lim = Math.max(b1.d * 1.3, b1.d + 6), near = b2.i >= 0 && b2.d < lim, tie = b1.d <= 26 && near;
+    // The look-alikes, for a picture that fits more than one icon (rings of one set share a picture): every
+    // icon about as close as the best, nearest first, one of each name. Only worked out for a tie, because it
+    // means going through the dictionary a second time.
+    let alts = null;
+    if (tie) {
+      const all = [];
+      for (let k = 0; k < sigs.length; k++) {
+        const sg = sigs[k], cx = Math.round((32 - sg.w) / 2), by = 32 - sg.h - 1, cy = Math.round((32 - sg.h) / 2); let d = lim;
+        for (let oy = Math.min(by, cy) - 2; oy <= Math.max(by, cy) + 2; oy++) for (let ox = cx - 3; ox <= cx + 3; ox++) { const v = iconAt(th, sg, ox, oy, d); if (v < d) d = v; }
+        if (d < lim) all.push({ d, k });
+      }
+      all.sort((x, y) => x.d - y.d); alts = [];
+      for (const x of all) { const g = sigs[x.k]; if (alts.length < 6 && !alts.some((o) => o.name === g.name)) alts.push({ slug: g.slug, name: g.name }); }
+    }
+    return { slug: sigs[b1.i].slug, name: sigs[b1.i].name, d: b1.d, second: b2.d, sure: b1.d <= 26 && !near, twin: tie ? sigs[b2.i].name : null, alts };
   }
 
   /* ---------- names ---------- */

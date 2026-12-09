@@ -172,7 +172,7 @@
     const groups = st.map.groups();
     const rows = groups.map((g) => ({ g, name: null, slug: null, hint: null, d: Infinity, src: null, redUntradable: false }));
     const budget = { n: opts && opts.all ? 1e9 : 3 }; st.pending = 0;
-    for (const r of rows) { const m = r.g.red ? dbName(r.g, budget) : null; if (m && m.sure) { r.name = m.name; r.slug = m.slug; r.src = "dictionary"; } else if (m && m.twin) r.hint = m.name + " or " + m.twin; }
+    for (const r of rows) { const m = r.g.red ? dbName(r.g, budget) : null; if (m && m.sure) { r.name = m.name; r.slug = m.slug; r.src = "dictionary"; } else if (m && m.twin) { r.hint = m.name + " or " + m.twin; r.alts = m.alts && m.alts.length > 1 ? m.alts.map((x) => x.name) : [m.name, m.twin]; } }
     for (const r of rows) { let best = null; for (const bk of st.book) { const d = S.dist(bk.fp, r.g.fp); if (d <= S.SAME && (!best || d < best.d)) best = { d, bk }; } if (best) { r.name = best.bk.name; r.slug = null; r.src = "book"; } }
     const loose = [];
     for (const n of st.named) {
@@ -187,7 +187,7 @@
   }
   function renderScan() {
     const list = $("#scanList");
-    if (list.contains(document.activeElement) && document.activeElement.tagName === "INPUT") return;   // don't redraw under the cursor
+    if (list.contains(document.activeElement) && /^(INPUT|SELECT)$/.test(document.activeElement.tagName)) return;   // don't redraw under the cursor, or shut an open pick-list
     st.dirty = false;
     const res = (st.res = results()), sellRows = res.rows.filter((r) => r.g.red > 0), named = sellRows.filter((r) => r.name).length;
     const blk = st.map.rows.length ? st.map.blocked() : [];
@@ -208,8 +208,16 @@
     list.replaceChildren();
     const order = sellRows.slice().sort((a, b) => (a.name ? 1 : 0) - (b.name ? 1 : 0) || a.g.slots[0][0] - b.g.slots[0][0] || a.g.slots[0][1] - b.g.slots[0][1]);
     for (const r of order) {
-      const input = el("input", { class: "in", value: r.name || "", placeholder: r.hint ? r.hint + ": these look the same, hover it to settle" : res.loose.length ? "Not named yet: pick one of the names read below, or hover it again" : "Not named yet: hover it in game, or type its name", "aria-label": "Item name", list: "scanLoose" });
-      input.addEventListener("change", () => { const v = input.value.trim(); input.blur(); const m = st.manual.find((x) => S.dist(x.fp, r.g.fp) <= S.SAME); if (m) m.name = v; else st.manual.push({ fp: r.g.fp, name: v }); st.dirty = true; renderScan(); });
+      const commit = (v) => { const m = st.manual.find((x) => S.dist(x.fp, r.g.fp) <= S.SAME); if (m) m.name = v; else st.manual.push({ fp: r.g.fp, name: v }); st.dirty = true; renderScan(); };
+      const typed = () => { const t = el("input", { class: "in", value: r.name || "", placeholder: res.loose.length ? "Not named yet: pick one of the names read below, or hover it again" : "Not named yet: hover it in game, or type its name", "aria-label": "Item name", list: "scanLoose" }); t.addEventListener("change", () => { const v = t.value.trim(); t.blur(); commit(v); }); return t; };
+      // A picture that fits several icons equally (rings of one set, recolours) gets a pick-list of those
+      // names in place of the text box. "None of these" swaps the text box back in.
+      let input;
+      if (!r.name && r.alts && r.alts.length > 1) {
+        const OTHER = "\u0001other";
+        input = el("select", { class: "in", "aria-label": "Item name: pick from the items this icon could be" }, el("option", { value: "", text: "Could be any of these " + r.alts.length + ": pick one, or hover it in game" }), ...r.alts.map((n) => el("option", { value: n, text: n })), el("option", { value: OTHER, text: "None of these: type the name" }));
+        input.addEventListener("change", () => { const v = input.value; if (!v) return; if (v === OTHER) { const t = typed(); input.replaceWith(t); t.focus(); return; } input.blur(); commit(v); });
+      } else input = typed();
       list.append(el("div", { class: "scan-item" + (r.name ? "" : " todo") }, el("img", { class: "ico", src: thumbUrl(r.g.thumb), alt: "" }), input,
         el("span", { class: "q", text: "×" + r.g.red }), el("span", { class: "sub", text: (r.src === "dictionary" ? "auto " : "") + (r.redUntradable ? "reads as untradable" : "") + (r.g.purple ? (r.redUntradable ? " · " : "") + "+" + r.g.purple + " worn" : "") })));
     }

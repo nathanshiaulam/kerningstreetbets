@@ -333,7 +333,7 @@ details.tbl td{padding:3px 0;border-top:1px solid var(--line)} details.tbl td:la
         <canvas id="scanPreview" width="10" height="10" aria-label="What the scanner sees"></canvas>
         <ol class="scan-steps">
           <li><b>Scroll.</b> Open the inventory on the Deco tab and scroll from the top to the last row about one notch at a time. An item is counted only once it has been seen clearly, so a fast flick is never double counted: slots that went past too quickly show under "Not read yet" until you scroll back over them. The item pop-up hides whatever is under it, so rest the pointer on the bottom-right slot, or anywhere in the window that isn't an item. A soft tick means new rows were added. A double beep means the pop-up is hiding slots: slide the pointer aside for a second. A low beep means the scanner lost its place, and it will ask you to scroll back.</li>
-          <li><b>Check.</b> Items are named from their icons as rows appear. Hover only the ones left unnamed, or any that look wrong: a hover always wins.</li>
+          <li><b>Check.</b> Items are named from their icons as rows appear. Where one icon fits several items (rings from the same set share a picture), pick the right one from the list on that row. Hover only the ones left unnamed, or any that look wrong: a hover always wins.</li>
           <li><b>Sync.</b> When the list looks right, sync. Copies are counted for you. A sync replaces your cash items with what the scan saw, so scan the whole inventory; Undo sync puts the old list back.</li>
         </ol>
         <div class="line">
@@ -952,7 +952,7 @@ $("#copyBtn").addEventListener("click", async () => {
 });
 
 /* ---------- update and reset ---------- */
-const BUILD = "2026-12-09 00:40 PT";
+const BUILD = "2026-12-09 02:55 PT";
 async function freshReload() {
   // Re-download every file past the browser's cache, then reload: the same result as a hard refresh.
   const files = ["./", "index.html", "scan.js", "scan-core.js", "market.js", "data/prices.json", "data/catalog.json", "data/model.json", "data/icons.json"];

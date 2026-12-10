@@ -1,40 +1,35 @@
 {
- "ranAt": "2026-12-10T03:13:29.098Z",
+ "ranAt": "2026-12-10T18:25:20.159Z",
  "ok": true,
  "status": 200,
- "updatedAt": "2026-12-09T11:30:52+00:00",
- "total": 1783,
+ "updatedAt": "2026-12-10T14:30:52+00:00",
+ "total": 1790,
  "categories": {
   "Etc": 209,
-  "Use": 70,
+  "Use": 72,
   "Scrolls": 176,
-  "Equips": 720,
+  "Equips": 724,
   "Stars": 8,
   "Weapons": 161,
-  "Cash Shop": 439
+  "Cash Shop": 440
  },
  "sample": [
   {
    "n": "Angel Halo",
    "s": "angel-halo",
    "k": "Cash Shop",
-   "p": 3999999,
-   "p25": 3950000,
-   "p75": 4100000,
+   "p": 3950000,
+   "p25": 3882499.75,
+   "p75": 3999999,
    "lo": 4999,
    "hi": 4500000,
-   "sold": 1531,
+   "sold": 1660,
    "asks": 929,
-   "ask": 4400000,
-   "sellers": 105,
-   "st": 0.622,
-   "last": "2026-12-09T10:50:43Z",
+   "ask": 4250000,
+   "sellers": 86,
+   "st": 0.641,
+   "last": "2026-12-10T14:06:41Z",
    "h": [
-    [
-     "2026-12-07",
-     3499999,
-     15
-    ],
     [
      "2026-12-08",
      4149999,
@@ -43,7 +38,12 @@
     [
      "2026-12-09",
      3950000,
-     9
+     11
+    ],
+    [
+     "2026-12-10",
+     3899999,
+     4
     ]
    ]
   },
@@ -51,23 +51,18 @@
    "n": "Tania Cloak",
    "s": "tania-cloak",
    "k": "Cash Shop",
-   "p": 940000,
-   "p25": 928749.25,
-   "p75": 949999.25,
-   "lo": 44999,
+   "p": 977000,
+   "p25": 949999,
+   "p75": 999999,
+   "lo": 47777,
    "hi": 1030000,
-   "sold": 1168,
+   "sold": 1174,
    "asks": 0,
-   "ask": 1000000,
-   "sellers": 169,
+   "ask": 1100000,
+   "sellers": 139,
    "st": 1,
-   "last": "2026-12-09T11:13:15Z",
+   "last": "2026-12-10T13:44:34Z",
    "h": [
-    [
-     "2026-12-07",
-     847499.5,
-     26
-    ],
     [
      "2026-12-08",
      889999,
@@ -75,16 +70,21 @@
     ],
     [
      "2026-12-09",
-     941111,
-     13
+     949999.5,
+     20
+    ],
+    [
+     "2026-12-10",
+     950000,
+     7
     ]
    ]
   }
  ],
- "added": 0,
- "matched": 615,
- "changed": 7,
- "kept": 592,
+ "added": 1,
+ "matched": 620,
+ "changed": 5,
+ "kept": 595,
  "unmatched": [
   "Buddy Overall Jeans (Blue or Red)",
   "Claw Attack Scroll: Chaos",
@@ -109,12 +109,14 @@
   "Ray",
   "Topwear HP Scroll: Chaos",
   "Topwear MP Scroll: Chaos",
-  "Polearm Attack Scroll: Chaos"
+  "Polearm Attack Scroll: Chaos",
+  "Bow Attack Scroll: Chaos",
+  "Snowball"
  ],
  "implausible": [
   [
    "Sky Blue Laced Cap",
-   135000,
+   134999,
    1999
   ]
  ]

@@ -1,5 +1,5 @@
 {
- "ranAt": "2026-12-11T10:55:56.066Z",
+ "ranAt": "2026-12-12T05:55:02.067Z",
  "ok": true,
  "status": 200,
  "updatedAt": "2026-12-10T14:30:52+00:00",
@@ -83,8 +83,8 @@
  ],
  "added": 0,
  "matched": 620,
- "changed": 0,
- "kept": 599,
+ "changed": 1,
+ "kept": 598,
  "unmatched": [
   "Buddy Overall Jeans (Blue or Red)",
   "Claw Attack Scroll: Chaos",
@@ -111,12 +111,13 @@
   "Topwear MP Scroll: Chaos",
   "Polearm Attack Scroll: Chaos",
   "Bow Attack Scroll: Chaos",
-  "Snowball"
+  "Snowball",
+  "Crossbow Attack Scroll: Chaos"
  ],
  "implausible": [
   [
    "Sky Blue Laced Cap",
-   138749,
+   134500,
    1999
   ]
  ]

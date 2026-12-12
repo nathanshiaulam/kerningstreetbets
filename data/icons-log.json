@@ -1,12 +1,8 @@
 {
- "ranAt": "2026-12-12T03:45:21.191Z",
- "added": 0,
+ "ranAt": "2026-12-12T22:20:26.786Z",
+ "added": 2,
  "skipped": 438,
  "failed": [
-  [
-   "black-hit-me-shirt",
-   404
-  ],
   [
    "founders-mystery-fashion-crate",
    404
@@ -26,10 +22,54 @@
   [
    "ray",
    404
+  ],
+  [
+   "item-megaphone-alt",
+   404
   ]
  ],
- "sizes": {},
- "samples": [],
+ "sizes": {
+  "27x27": 1,
+  "31x32": 1
+ },
+ "samples": [
+  [
+   "black-hit-me-shirt",
+   27,
+   27,
+   1,
+   [
+    0,
+    0,
+    26,
+    26
+   ],
+   [
+    27,
+    27,
+    "webp",
+    true
+   ]
+  ],
+  [
+   "sprinkled-candy",
+   31,
+   32,
+   1,
+   [
+    0,
+    0,
+    30,
+    31
+   ],
+   [
+    31,
+    32,
+    "webp",
+    true
+   ]
+  ]
+ ],
  "ok": true,
- "total": 438
+ "total": 440
 }

@@ -1,7 +1,7 @@
 {
- "ranAt": "2026-12-12T22:20:26.786Z",
- "added": 2,
- "skipped": 438,
+ "ranAt": "2026-12-13T02:20:10.663Z",
+ "added": 0,
+ "skipped": 440,
  "failed": [
   [
    "founders-mystery-fashion-crate",
@@ -28,48 +28,8 @@
    404
   ]
  ],
- "sizes": {
-  "27x27": 1,
-  "31x32": 1
- },
- "samples": [
-  [
-   "black-hit-me-shirt",
-   27,
-   27,
-   1,
-   [
-    0,
-    0,
-    26,
-    26
-   ],
-   [
-    27,
-    27,
-    "webp",
-    true
-   ]
-  ],
-  [
-   "sprinkled-candy",
-   31,
-   32,
-   1,
-   [
-    0,
-    0,
-    30,
-    31
-   ],
-   [
-    31,
-    32,
-    "webp",
-    true
-   ]
-  ]
- ],
+ "sizes": {},
+ "samples": [],
  "ok": true,
  "total": 440
 }

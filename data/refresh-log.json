@@ -1,5 +1,5 @@
 {
- "ranAt": "2026-12-12T22:20:12.212Z",
+ "ranAt": "2026-12-13T13:33:06.252Z",
  "ok": true,
  "status": 200,
  "updatedAt": "2026-12-12T11:00:52+00:00",
@@ -81,9 +81,9 @@
    ]
   }
  ],
- "added": 1,
+ "added": 0,
  "matched": 623,
- "changed": 3,
+ "changed": 0,
  "kept": 600,
  "unmatched": [
   "Buddy Overall Jeans (Blue or Red)",
@@ -111,12 +111,13 @@
   "Topwear MP Scroll: Chaos",
   "Polearm Attack Scroll: Chaos",
   "Bow Attack Scroll: Chaos",
-  "Item Megaphone (Alt)"
+  "Item Megaphone (Alt)",
+  "Super Megaphone (Alt)"
  ],
  "implausible": [
   [
    "Sky Blue Laced Cap",
-   139000,
+   139999,
    1999
   ]
  ]

@@ -1,13 +1,13 @@
 {
- "ranAt": "2026-12-13T13:33:06.252Z",
+ "ranAt": "2026-12-14T05:42:42.323Z",
  "ok": true,
  "status": 200,
- "updatedAt": "2026-12-12T11:00:52+00:00",
- "total": 1810,
+ "updatedAt": "2026-12-13T14:00:52+00:00",
+ "total": 1811,
  "categories": {
   "Etc": 217,
   "Use": 72,
-  "Scrolls": 177,
+  "Scrolls": 178,
   "Equips": 727,
   "Stars": 9,
   "Weapons": 167,
@@ -18,23 +18,18 @@
    "n": "Angel Halo",
    "s": "angel-halo",
    "k": "Cash Shop",
-   "p": 3722222,
-   "p25": 3699999,
-   "p75": 3760000,
+   "p": 3711111,
+   "p25": 3674999.25,
+   "p75": 3755000,
    "lo": 4999,
    "hi": 4500000,
-   "sold": 1795,
+   "sold": 1796,
    "asks": 929,
-   "ask": 3999999,
-   "sellers": 99,
+   "ask": 3799999.5,
+   "sellers": 87,
    "st": 0.659,
-   "last": "2026-12-12T06:28:38Z",
+   "last": "2026-12-13T11:15:13Z",
    "h": [
-    [
-     "2026-12-10",
-     3849999.5,
-     6
-    ],
     [
      "2026-12-11",
      3720000,
@@ -44,6 +39,11 @@
      "2026-12-12",
      3741111,
      4
+    ],
+    [
+     "2026-12-13",
+     3424999.5,
+     2
     ]
    ]
   },
@@ -51,23 +51,18 @@
    "n": "Tania Cloak",
    "s": "tania-cloak",
    "k": "Cash Shop",
-   "p": 999999,
-   "p25": 982638,
-   "p75": 1000000,
-   "lo": 50000,
+   "p": 950000,
+   "p25": 941111,
+   "p75": 987749.75,
+   "lo": 48888,
    "hi": 1111111,
-   "sold": 1198,
+   "sold": 1219,
    "asks": 0,
-   "ask": 1111111,
-   "sellers": 178,
+   "ask": 1069696,
+   "sellers": 188,
    "st": 1,
-   "last": "2026-12-12T07:43:03Z",
+   "last": "2026-12-13T13:05:35Z",
    "h": [
-    [
-     "2026-12-10",
-     975000,
-     15
-    ],
     [
      "2026-12-11",
      999999,
@@ -75,19 +70,23 @@
     ],
     [
      "2026-12-12",
-     987499,
+     978277,
+     14
+    ],
+    [
+     "2026-12-13",
+     950000,
      4
     ]
    ]
   }
  ],
  "added": 0,
- "matched": 623,
- "changed": 0,
- "kept": 600,
+ "matched": 624,
+ "changed": 3,
+ "kept": 599,
  "unmatched": [
   "Buddy Overall Jeans (Blue or Red)",
-  "Claw Attack Scroll: Chaos",
   "Gloves Magic Attack Scroll: Chaos",
   "One-Handed Axe Attack Scroll: Chaos",
   "One-Handed Blunt Weapon Attack Scroll: Chaos",
@@ -112,12 +111,13 @@
   "Polearm Attack Scroll: Chaos",
   "Bow Attack Scroll: Chaos",
   "Item Megaphone (Alt)",
-  "Super Megaphone (Alt)"
+  "Super Megaphone (Alt)",
+  "Two-handed Axe Attack Scroll: Chaos"
  ],
  "implausible": [
   [
    "Sky Blue Laced Cap",
-   139999,
+   146666,
    1999
   ]
  ]

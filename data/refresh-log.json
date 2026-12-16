@@ -1,5 +1,5 @@
 {
- "ranAt": "2026-12-16T11:46:48.613Z",
+ "ranAt": "2026-12-16T21:09:16.439Z",
  "ok": true,
  "status": 200,
  "updatedAt": "2026-12-15T18:00:52+00:00",
@@ -84,7 +84,7 @@
  "added": 0,
  "matched": 627,
  "changed": 1,
- "kept": 607,
+ "kept": 606,
  "unmatched": [
   "Buddy Overall Jeans (Blue or Red)",
   "Gloves Magic Attack Scroll: Chaos",
@@ -112,12 +112,13 @@
   "Super Megaphone (Alt)",
   "Two-handed Axe Attack Scroll: Chaos",
   "Ilbi Throwing Stars",
-  "Megaphone (Alt 2)"
+  "Megaphone (Alt 2)",
+  "Holiday Mystery Fashion Crate"
  ],
  "implausible": [
   [
    "Sky Blue Laced Cap",
-   147350,
+   145500,
    1999
   ]
  ]

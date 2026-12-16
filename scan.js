@@ -194,6 +194,16 @@
     $("#scanCounts").textContent = st.map.rows.length
       ? st.map.filled() + " rows mapped · " + res.red + " sellable items in " + sellRows.length + " kinds · " + named + " of " + sellRows.length + " named" + (res.purple ? " · " + res.purple + " worn left out" : "") + (st.map.gaps ? " · gap in the scan, so these counts may be off: scroll back through the rows you skipped" : "") + (blk.length ? " · " + blk.length + (blk.length === 1 ? " slot" : " slots") + " not read yet (shown below)" : st.map.gaps ? "" : " · every slot in these rows read") + (st.pending ? " · naming " + st.pending + " more…" : "")
       : st.named.length ? st.named.length + " names read. Scroll through the inventory with no item hovered so the items can be counted." : "";
+    // What the scan is worth so far, before any sync: each named, sellable kind at the price the portfolio
+    // would give it (recent sales when there is a fresh read, else the usual price).
+    let worth = 0, priced = 0, noPrice = 0;
+    for (const r of sellRows) { r.each = null; if (!r.name || r.redUntradable) continue; const p = priceOf(r); if (p > 0) { r.each = p; worth += p * r.g.red; priced++; } else noPrice++; }
+    const unnamed = sellRows.length - named, wEl = $("#scanWorth");
+    if (wEl) {
+      wEl.hidden = !priced;
+      wEl.textContent = !priced ? "" : "This scan is worth about " + kfmt(worth) + " at today's prices" + (pf.mesos > 0 ? ", or " + kfmt(worth + pf.mesos) + " with your " + kfmt(pf.mesos) + " mesos on hand" : "") + "."
+        + (unnamed || noPrice ? " Not counted: " + [unnamed ? unnamed + " not named yet" : "", noPrice ? noPrice + " with no price" : ""].filter(Boolean).join(", ") + "." : "") + (st.map.gaps ? " There is a gap in the scan, so this may be off." : "");
+    }
     const box = $("#scanBlocked");
     box.hidden = !blk.length; box.replaceChildren();
     if (blk.length) {
@@ -219,13 +229,19 @@
         input.addEventListener("change", () => { const v = input.value; if (!v) return; if (v === OTHER) { const t = typed(); input.replaceWith(t); t.focus(); return; } input.blur(); commit(v); });
       } else input = typed();
       list.append(el("div", { class: "scan-item" + (r.name ? "" : " todo") }, el("img", { class: "ico", src: thumbUrl(r.g.thumb), alt: "" }), input,
-        el("span", { class: "q", text: "×" + r.g.red }), el("span", { class: "sub", text: (r.src === "dictionary" ? "auto " : "") + (r.redUntradable ? "reads as untradable" : "") + (r.g.purple ? (r.redUntradable ? " · " : "") + "+" + r.g.purple + " worn" : "") })));
+        el("span", { class: "q", text: "×" + r.g.red }), el("span", { class: "sub", text: (r.each ? kfmt(r.each) + (r.g.red > 1 ? " each · " : " · ") : "") + (r.src === "dictionary" ? "auto " : "") + (r.redUntradable ? "reads as untradable" : "") + (r.g.purple ? (r.redUntradable ? " · " : "") + "+" + r.g.purple + " worn" : "") })));
     }
     const dl = $("#scanLoose"); dl.replaceChildren(); for (const n of res.loose) dl.append(el("option", { value: n.name }));
     if (res.loose.length) list.append(el("div", { class: "scan-note", text: "Names read, but I couldn't tell which inventory icon each belongs to: " + res.loose.map((n) => n.name).join(", ") + ". If some rows were never shown with nothing hovered, scroll through them now. Otherwise click an unnamed row above and pick its name from the list." }));
     if (!order.length && !res.loose.length) list.append(el("div", { class: "scan-note", text: "Nothing scanned yet." }));
     const b = $("#scanApply"); b.disabled = !sellRows.length; b.textContent = "Sync portfolio to this scan"; st.armed = 0;
     if (st.pending && !st.pendTimer) st.pendTimer = setTimeout(() => { st.pendTimer = 0; renderScan(); }, 40);   // more dictionary look-ups to do
+  }
+  // The price one scanned kind would get in the portfolio, or null when it has no catalog entry or price.
+  function priceOf(r) {
+    const slug = r.slug && catalog[r.slug] ? r.slug : Object.keys(catalog).find((k) => catalog[k].n.toLowerCase() === r.name.toLowerCase());
+    if (!slug) return null;
+    const v = view({ slug, name: catalog[slug].n, qty: r.g.red, ok: true }); return v && v.p > 0 ? v.p : null;
   }
   function applyScan() {
     const res = results({ all: true }), out = [], by = new Map();

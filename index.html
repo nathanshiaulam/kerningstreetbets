@@ -226,6 +226,7 @@ details.tbl td{padding:3px 0;border-top:1px solid var(--line)} details.tbl td:la
 .scan-steps b{color:var(--ink)}
 .scan-right{display:flex;flex-direction:column;gap:10px;min-width:0}
 .scan-counts{font-size:13px;color:var(--ink2);font-variant-numeric:tabular-nums}
+.scan-worth{font-size:15px;font-weight:700;margin:6px 0 2px;font-variant-numeric:tabular-nums}
 .scan-list{display:flex;flex-direction:column;max-height:420px;overflow:auto;border:2px solid var(--edge);border-radius:2px;background:var(--field)}
 .scan-item{display:grid;grid-template-columns:36px minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line)}
 .scan-item:last-child{border-bottom:0}
@@ -343,6 +344,7 @@ details.tbl td{padding:3px 0;border-top:1px solid var(--line)} details.tbl td:la
       </div>
       <div class="scan-right">
         <div class="scan-counts" id="scanCounts"></div>
+        <div class="scan-worth" id="scanWorth" hidden></div>
         <div class="scan-blocked" id="scanBlocked" hidden></div>
         <div class="scan-list" id="scanList"></div>
         <datalist id="scanLoose"></datalist>
@@ -952,7 +954,7 @@ $("#copyBtn").addEventListener("click", async () => {
 });
 
 /* ---------- update and reset ---------- */
-const BUILD = "2026-12-09 02:55 PT";
+const BUILD = "2026-12-16 12:55 PT";
 async function freshReload() {
   // Re-download every file past the browser's cache, then reload: the same result as a hard refresh.
   const files = ["./", "index.html", "scan.js", "scan-core.js", "market.js", "data/prices.json", "data/catalog.json", "data/model.json", "data/icons.json"];

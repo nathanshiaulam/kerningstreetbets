@@ -72,6 +72,11 @@ def main():
                 v = r.get(k)
                 if isinstance(v, (str, bool)) or v is None: vals[v] = vals.get(v, 0) + 1
             if 1 < len(vals) <= 15: print("  %s: %s" % (k, ", ".join("%s %d" % (x, n) for x, n in sorted(vals.items(), key=lambda t: -t[1]))))
+    if data.get("source") != "Cozy Markets" or len(rows) < 100: sys.exit("The response does not look like the usual-prices file. Nothing was changed.")
+    C = json.load(open(os.path.join(DATA, "catalog.json"))); P = json.load(open(os.path.join(DATA, "prices.json")))
+    items, pr = C["items"], P["items"]
+    if rows:
+        keys = sorted({k for r in rows for k in r})
         # Trial: does "no stats recorded" pick out cash equips? Known crate items against everything else.
         known = {c.get("id") for c in items.values() if c.get("c")}; names_in = {c["n"].lower() for c in items.values()}
         bare = lambda r: all(r.get(k) in (None, 0, "", [], {}) for k in ("avg_stats", "clean_slots", "clean_usual", "clean_listings", "clean_sales", "avg_stats_usual"))
@@ -84,9 +89,6 @@ def main():
         cand = [r for r in rest if bare(r) and r["name"].lower() not in names_in]
         print("trial: bare equip-range items not in the catalog (%d): %s" % (len(cand), "; ".join(sorted(r["name"] for r in cand)[:140])))
         print("trial: one known crate item's fields:", {k: (kn[0].get(k) if k not in ("usual", "listings", "sales", "clean_usual") else "..") for k in keys} if kn else None)
-    if data.get("source") != "Cozy Markets" or len(rows) < 100: sys.exit("The response does not look like the usual-prices file. Nothing was changed.")
-    C = json.load(open(os.path.join(DATA, "catalog.json"))); P = json.load(open(os.path.join(DATA, "prices.json")))
-    items, pr = C["items"], P["items"]
     by_id = {r["item_id"]: r for r in rows}; by_name = {}
     for r in rows: by_name.setdefault(r["name"].lower(), []).append(r)
     now = datetime.datetime.now(datetime.timezone.utc); stamp = now.strftime("%Y-%m-%dT%H:%M:00Z"); tag = now.strftime("%y%m%d")

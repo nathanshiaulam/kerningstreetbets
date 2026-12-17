@@ -1,0 +1,51 @@
+# Holiday Mystery Fashion Crate, Dec 16 to Dec 30 07:59 UTC. Name | slot | rate (the rates add up to 100%).
+Santa Boy Hat | Hat | 2%
+Santa Boy Overall | Overall | 2%
+Santa Boy Boots | Shoes | 2%
+Santa Girl Hat | Hat | 2%
+Santa Girl Overall | Overall | 1.5%
+Santa Girl Boots | Shoes | 2%
+Santa Hat | Hat | 2%
+Mrs. Claus Costume | Overall | 2%
+Christmas Casual Outfit | Overall | 2%
+Red Santa Boots | Shoes | 2.5%
+Black Santa Boots | Shoes | 2.5%
+Santa Gloves | Gloves | 2%
+Santa Beard | Face accessory | 2%
+Santa Buddy | Any weapon | 1%
+Rudi's Hat | Hat | 2.5%
+Rudi's Outfit | Overall | 2.5%
+Rudolph Slippers | Shoes | 2.5%
+Rudolph Stick | Any weapon | 1%
+Reindeer Hat | Hat | 2.5%
+Reindeer Suit | Overall | 2.5%
+Star Face Painting | Face accessory | 1%
+Christmas Cape | Cape | 1%
+Snowman Cape | Cape | 1%
+Snowy Christmas Label Ring | Label ring | 1%
+Snowy Christmas Chat Ring | Ring | 1%
+Maplemas Light Hairband | Hat | 2%
+Red Festive Gumball | Hat | 2.5%
+White Festive Gumball | Hat | 2.5%
+Christmas Padded Jacket | Top | 2.5%
+Snowman Padded Jacket | Top | 2.5%
+Red Checkered Pants | Bottom | 2.5%
+White Checkered Pants | Bottom | 2.5%
+Fluffy Slippers | Shoes | 2.5%
+Snowman Mask | Hat | 2%
+Snowman Costume | Overall | 2%
+Snowman Gloves | Gloves | 2%
+Raccoon Earmuffs | Hat | 2%
+Orange Snowflake Sweater | Top | 2.5%
+Red Sweater | Top | 2.5%
+Red Plaid Duffle Coat | Top | 2.5%
+Red Double Coat | Top | 2.5%
+Preppy Red and White | Top | 2.5%
+Brown Bubble Jeans | Bottom | 2.5%
+Plaid Roll-Up Jeans | Bottom | 2.5%
+Two-Tone White Jeans | Bottom | 2.5%
+Red and Black Warm-ups | Bottom | 2.5%
+Neon Amulet | Gloves | 1%
+Snow Earrings | Earrings | 1%
+Santa Sack | Any weapon | 1%
+White Seal Pillow | Any weapon | 1%

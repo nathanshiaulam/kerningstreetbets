@@ -62,33 +62,8 @@ def main():
         data, etag = fetch(meta.get("etag"))
     if data is None: print("Cozy says nothing has changed since", meta.get("updated_at"), "- no files touched"); return
     rows = data.get("items") or []
-    # What Cozy sends for each item: the field names, and the values of any field with only a few of them
-    # (a category or kind field would show here). Names only, so the log gives away nothing of the data.
-    if rows:
-        keys = sorted({k for r in rows for k in r}); print("top-level fields:", sorted(data.keys())); print("item fields:", keys)
-        for k in keys:
-            vals = {}
-            for r in rows:
-                v = r.get(k)
-                if isinstance(v, (str, bool)) or v is None: vals[v] = vals.get(v, 0) + 1
-            if 1 < len(vals) <= 15: print("  %s: %s" % (k, ", ".join("%s %d" % (x, n) for x, n in sorted(vals.items(), key=lambda t: -t[1]))))
-    if data.get("source") != "Cozy Markets" or len(rows) < 100: sys.exit("The response does not look like the usual-prices file. Nothing was changed.")
     C = json.load(open(os.path.join(DATA, "catalog.json"))); P = json.load(open(os.path.join(DATA, "prices.json")))
     items, pr = C["items"], P["items"]
-    if rows:
-        keys = sorted({k for r in rows for k in r})
-        # Trial: does "no stats recorded" pick out cash equips? Known crate items against everything else.
-        known = {c.get("id") for c in items.values() if c.get("c")}; names_in = {c["n"].lower() for c in items.values()}
-        bare = lambda r: all(r.get(k) in (None, 0, "", [], {}) for k in ("avg_stats", "clean_slots", "clean_usual", "clean_listings", "clean_sales", "avg_stats_usual"))
-        eq = [r for r in rows if 1000000 <= (r.get("game_id") or 0) < 2000000]
-        kn = [r for r in rows if r["item_id"] in known]
-        print("trial: known crate items %d, of them with a game id in the equip range %d, bare %d" % (len(kn), sum(1 for r in kn if 1000000 <= (r.get("game_id") or 0) < 2000000), sum(1 for r in kn if bare(r))))
-        print("trial: game ids of known crate items outside the equip range:", sorted({(r.get("game_id") or 0) // 10000 for r in kn if not 1000000 <= (r.get("game_id") or 0) < 2000000})[:30])
-        rest = [r for r in eq if r["item_id"] not in known]
-        print("trial: other equip-range items %d, bare %d" % (len(rest), sum(1 for r in rest if bare(r))))
-        cand = [r for r in rest if bare(r) and r["name"].lower() not in names_in]
-        print("trial: bare equip-range items not in the catalog (%d): %s" % (len(cand), "; ".join(sorted(r["name"] for r in cand)[:140])))
-        print("trial: one known crate item's fields:", {k: (kn[0].get(k) if k not in ("usual", "listings", "sales", "clean_usual") else "..") for k in keys} if kn else None)
     by_id = {r["item_id"]: r for r in rows}; by_name = {}
     for r in rows: by_name.setdefault(r["name"].lower(), []).append(r)
     now = datetime.datetime.now(datetime.timezone.utc); stamp = now.strftime("%Y-%m-%dT%H:%M:00Z"); tag = now.strftime("%y%m%d")
@@ -96,6 +71,21 @@ def main():
     # scrolls, stars and cash-shop items join the catalog the first time Cozy lists them
     slugify = lambda t: re.sub(r"^-|-$", "", re.sub(r"[^a-z0-9]+", "-", t.lower()))
     have = {c.get("id") for c in items.values()}; names = {c["n"].lower() for c in items.values()}; added = {}
+    # Cash equips (crate pieces and other cash-shop clothes) join it too. Cozy's file has no category, but it
+    # does record stats and upgrade slots for every ordinary equip and none for a cash one, which has neither.
+    # Checked on 2026-12-17: all 375 crate pieces already catalogued were equips with nothing recorded, and of
+    # the other 853 equips the 62 with nothing recorded were all cash items. The crate and drop rate still come
+    # from scripts/add-crate.py.
+    STATS = ("avg_stats", "avg_stats_usual", "clean_slots", "clean_usual", "clean_listings", "clean_sales")
+    today = datetime.datetime.utcnow().strftime("%Y-%m-%d")
+    for r in rows:
+        g = r.get("game_id")
+        if g is None or not 1000000 <= g < 2000000 or any(r.get(k) not in (None, 0, "", [], {}) for k in STATS): continue
+        if r["item_id"] in have or r["name"].lower() in names: continue
+        slug = slugify(r["name"]) + ("-" + r["gender"] if r.get("gender") else "")
+        if not slug or slug in items: slug = (slug or "item") + "-" + str(r["item_id"])
+        items[slug] = {"n": r["name"], "id": r["item_id"], "g": g, "a": today}; added["cash"] = added.get("cash", 0) + 1
+        have.add(r["item_id"]); names.add(r["name"].lower())
     for r in rows:
         g = r.get("game_id")
         kind = next((k for k in KINDS if g is not None and k[0] <= g < k[1]), None)
@@ -111,6 +101,7 @@ def main():
             if not same: missing.append(c["n"]); continue
             r = same[0]; c["id"] = r["item_id"]
         g = r.get("game_id")
+        if g and not c.get("k") and 1000000 <= g < 2000000: c["g"] = g      # the game's own id, a second way to find the icon
         if not c.get("k") and not c.get("c"):                      # a cash item already in the catalog: note its kind
             kind = next((k for k in KINDS if g is not None and k[0] <= g < k[1]), None)
             if kind: c["k"] = kind[2]; c.setdefault("f", kind[3])

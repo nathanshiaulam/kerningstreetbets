@@ -48,6 +48,9 @@ if (process.argv[1] && process.argv[1].endsWith("build-icons.mjs")) {
         const plain = (x) => String(x).toLowerCase().replace(/['’"]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
         let res = null;
         for (const cand of [...new Set([ts, slug, plain(c.n), plain(it ? it.n : c.n)])]) { res = await fetch("https://maplestory-classic.com/img/items/" + cand + ".webp", { headers: UA }); if (res.ok) break; await sleep(120); }
+        // The tracker only has a picture once it has listed the item, which can lag a new crate by days.
+        // maplestory.io serves the game's own icons by item id, which the Cozy job saves as `g`.
+        if ((!res || !res.ok) && c.g) { for (const ver of ["83", "62"]) { res = await fetch("https://maplestory.io/api/GMS/" + ver + "/item/" + c.g + "/icon", { headers: UA }); if (res.ok) { log.byId = (log.byId || 0) + 1; break; } await sleep(120); } }
         if (!res || !res.ok) { log.failed.push([slug, res ? res.status : 0]); continue; }
         const sig = await signature(Buffer.from(await res.arrayBuffer()));
         const key = sig.src.slice(0, 2).join("x") + (sig.k > 1 ? " /" + sig.k : ""); log.sizes[key] = (log.sizes[key] || 0) + 1;

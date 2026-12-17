@@ -36,13 +36,14 @@ def main():
         slugs = [s for s in by.get(norm(name), []) if not items[s].get("k")]
         mine = [s for s in slugs if items[s].get("c") in (None, label)]
         if slugs and not mine: other.append("%s (already in %s)" % (name, items[slugs[0]].get("c"))); continue
-        if mine: slug = mine[0]; filled += 1
+        if mine: filled += 1                                   # a men's and a women's version share a name: both are the crate's
         else:
             slug = slugify(name)
             if slug in items: slug += "-" + slugify(label)
-            items[slug] = {"n": name}; added += 1
-        c = items[slug]; c.update({"c": label, "r": rate, "e": a.end})
-        if slot: c["f"] = slot
+            items[slug] = {"n": name}; added += 1; mine = [slug]
+        for slug in mine:
+            c = items[slug]; c.update({"c": label, "r": rate, "e": a.end})
+            if slot: c["f"] = slot
     C.setdefault("crates", {})[label] = {"name": a.name or label.title() + " crate", "start": a.start, "end": a.end}
     json.dump(C, open(CATALOG, "w"), separators=(",", ":"))
     print("%s: %d items, %d already in the catalog and filled in, %d added" % (label, len(rows), filled, added))

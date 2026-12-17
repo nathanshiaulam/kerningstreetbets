@@ -1,5 +1,5 @@
 {
- "ranAt": "2026-12-17T01:48:08.057Z",
+ "ranAt": "2026-12-17T09:58:21.547Z",
  "ok": true,
  "status": 200,
  "updatedAt": "2026-12-15T18:00:52+00:00",
@@ -113,12 +113,44 @@
   "Two-handed Axe Attack Scroll: Chaos",
   "Ilbi Throwing Stars",
   "Megaphone (Alt 2)",
-  "Holiday Mystery Fashion Crate"
+  "Holiday Mystery Fashion Crate",
+  "Snowman",
+  "Black Santa Boots",
+  "Brown Bubble Jeans",
+  "Christmas Cape",
+  "Christmas Casual Outfit",
+  "Christmas Padded Jacket",
+  "Fluffy Slippers",
+  "Heart",
+  "Maplemas Light Hairband",
+  "Mrs. Claus Costume",
+  "Neon Amulet",
+  "Orange Snowflake Sweater",
+  "Plaid Roll-Up Jeans",
+  "Preppy Red and White",
+  "Raccoon Earmuffs",
+  "Red and Black Warm-ups",
+  "Red Checkered Pants",
+  "Red Double Coat",
+  "Red Festive Gumball",
+  "Red Plaid Duffle Coat",
+  "Red Santa Boots",
+  "Red Sweater",
+  "Reindeer Hat",
+  "Reindeer Suit",
+  "Rudi's Hat",
+  "Rudi's Outfit",
+  "Rudolph",
+  "Rudolph Slippers",
+  "Rudolph Stick",
+  "Santa Beard",
+  "Santa Boy Boots",
+  "Santa Boy Hat"
  ],
  "implausible": [
   [
    "Sky Blue Laced Cap",
-   146500,
+   139995,
    1999
   ]
  ]

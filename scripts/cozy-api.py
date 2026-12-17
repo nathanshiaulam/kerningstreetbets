@@ -62,6 +62,16 @@ def main():
         data, etag = fetch(meta.get("etag"))
     if data is None: print("Cozy says nothing has changed since", meta.get("updated_at"), "- no files touched"); return
     rows = data.get("items") or []
+    # What Cozy sends for each item: the field names, and the values of any field with only a few of them
+    # (a category or kind field would show here). Names only, so the log gives away nothing of the data.
+    if rows:
+        keys = sorted({k for r in rows for k in r}); print("top-level fields:", sorted(data.keys())); print("item fields:", keys)
+        for k in keys:
+            vals = {}
+            for r in rows:
+                v = r.get(k)
+                if isinstance(v, (str, bool)) or v is None: vals[v] = vals.get(v, 0) + 1
+            if 1 < len(vals) <= 15: print("  %s: %s" % (k, ", ".join("%s %d" % (x, n) for x, n in sorted(vals.items(), key=lambda t: -t[1]))))
     if data.get("source") != "Cozy Markets" or len(rows) < 100: sys.exit("The response does not look like the usual-prices file. Nothing was changed.")
     C = json.load(open(os.path.join(DATA, "catalog.json"))); P = json.load(open(os.path.join(DATA, "prices.json")))
     items, pr = C["items"], P["items"]

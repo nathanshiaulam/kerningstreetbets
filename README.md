@@ -101,7 +101,7 @@ Under the signal bar, "By crate" shows how the item value is spread across crate
 
 ## Adding a new crate
 
-New crate pieces reach the catalog on their own: the tracker job adds any cash item it has not seen (by name, with the day it first appeared), the Cozy job gives it a price, and the icon job gives it a scanner signature. The icon job runs daily and is also started by the tracker job whenever it adds items. What those jobs cannot know is which crate a piece belongs to and its drop rate, and the signals need both. That part is one command, from the rates Nexon publishes for the crate:
+New crate pieces reach the catalog on their own. The Cozy job adds any cash equip it has not seen: Cozy's file has no category, but it records stats and upgrade slots for ordinary equips and none for cash ones, and that picks them out. It saves the item's price, Cozy id, game id and the day it appeared. (The tracker job also adds cash items by name, but the tracker can lag a new crate by days.) The icon job then gives each piece a scanner signature, from the tracker's picture or, failing that, from maplestory.io by game id. Classic World numbers most cash equips its own way, so that second source only covers some; until a piece has a signature the scanner needs a hover to name it. The icon job runs daily and is also started by the tracker job whenever it adds items. What those jobs cannot know is which crate a piece belongs to and its drop rate, and the signals need both. That part is one command, from the rates Nexon publishes for the crate:
 
     python3 scripts/add-crate.py "DEC 2" --name "Dec 2 crate" --start 2026-12-02 --end 2026-12-15 crates/dec-2.txt
 

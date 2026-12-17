@@ -1,5 +1,5 @@
 {
- "ranAt": "2026-12-16T20:02:12.660Z",
+ "ranAt": "2026-12-17T04:53:34.284Z",
  "added": 0,
  "skipped": 440,
  "failed": [
@@ -37,6 +37,10 @@
   ],
   [
    "holiday-mystery-fashion-crate",
+   404
+  ],
+  [
+   "snowman",
    404
   ]
  ],

@@ -352,7 +352,7 @@
   }
   // Matching items are strong evidence and matching empty slots weak evidence. A few slots may disagree
   // (the pointer over one, a half-covered edge), but only a small share of what was compared.
-  const EMPTY_W = 0.34, NEED = 3;
+  const EMPTY_W = 0.34, NEED = 3, STALE = 3;
   const fits = (k) => k.same + k.emp * EMPTY_W >= NEED && k.diff <= 1 + Math.floor((k.same + k.emp + k.diff) * 0.12);
   // A cell's `cur` is a reading that can be trusted: seen in a view that held still, or seen at two screen
   // positions as the list moved. `once` is a reading seen in passing. Views are placed by trusted readings
@@ -423,13 +423,18 @@
         const a = this.segs[this.at];
         for (let i = 0; i < this.segs.length; i++) {
           if (i === this.at) continue;
-          const b = this.segs[i]; let best = null, ties = 0;
+          const b = this.segs[i]; let best = null, ties = 0, loose = null, next = 0;
           for (let off = -(b.rows.length - 1); off <= a.rows.length - 1; off++) {
             const k = lineUp(a.rows, (r) => b.rows[r].map((cell) => cell.cur || { unk: true }), b.rows.length, off);
+            if (k.same >= 6 && k.same >= 1.5 * k.diff) { if (!loose || k.same > loose.same) { next = loose ? loose.same : next; loose = { off, same: k.same }; } else next = Math.max(next, k.same); } else next = Math.max(next, Math.min(k.same, 5));
             if (k.same < 2 || !fits(k)) continue;
             const score = k.same + k.emp * EMPTY_W - 2.5 * k.diff;
             if (!best || score > best.score + 0.5) { best = { off, score }; ties = 0; } else if (score > best.score - 0.5) ties++;
           }
+          // Two stretches that share many items at one offset and nowhere else are the same rows, even when
+          // too many slots differ for the usual test: the inventory changed between the two passes. They are
+          // joined, and each slot keeps its newest reading (see merge).
+          if ((!best || ties) && loose && loose.same >= 2 * next) { best = { off: loose.off }; ties = 0; }
           if (!best || ties) continue;
           let off = best.off;
           if (off < 0) { a.rows = Array.from({ length: -off }, blankRow).concat(a.rows); a.offset -= off; off = 0; }
@@ -456,6 +461,12 @@
     merge(cell, alt) {
       let v = cell.alts.find((a) => slotSame(a.slot, alt.slot));
       if (v) { v.mask |= alt.mask; v.n += alt.n; v.sure = v.sure || !!alt.sure; if (alt.t >= v.t) { v.t = alt.t; v.slot = alt.slot; } } else cell.alts.push((v = { slot: alt.slot, mask: alt.mask, t: alt.t, n: alt.n, sure: !!alt.sure }));
+      // The inventory changes while a scan is open: items are sold, moved, pulled from crates. A reading is
+      // retired once a different one has been seen at two or more screen positions and the old one has not
+      // been seen for a few frames since. A pointer parked on one spot only ever gives a slot one position,
+      // so it can never retire what was really there.
+      const fresh = cell.alts.reduce((m, a) => (a.sure || bits(a.mask) >= 2) && bits(a.mask) >= 2 && a.n >= 2 && (!m || a.t > m.t) ? a : m, null);
+      if (fresh && cell.alts.some((a) => a !== fresh && a.t < fresh.t - STALE)) cell.alts = cell.alts.filter((a) => a === fresh || a.t >= fresh.t - STALE);
       const better = (a, b) => bits(a.mask) !== bits(b.mask) ? bits(a.mask) > bits(b.mask) : a.n !== b.n ? a.n > b.n : a.t > b.t;   // more positions, then more sightings, then newer
       let top = null, loose = null;
       for (const a of cell.alts) { if (a.sure || bits(a.mask) >= 2 || a.n >= 4) { if (!top || better(a, top)) top = a; } else if (!loose || better(a, loose)) loose = a; }

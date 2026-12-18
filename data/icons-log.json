@@ -1,5 +1,5 @@
 {
- "ranAt": "2026-12-18T16:29:49.440Z",
+ "ranAt": "2026-12-18T19:24:49.725Z",
  "added": 0,
  "skipped": 444,
  "failed": [
@@ -13,7 +13,7 @@
   ],
   [
    "penguin",
-   404
+   403
   ],
   [
    "turkey",
@@ -242,6 +242,7 @@
  ],
  "sizes": {},
  "samples": [],
+ "cozyStopped": 403,
  "ok": true,
  "total": 444
 }

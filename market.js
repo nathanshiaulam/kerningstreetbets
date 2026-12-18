@@ -146,8 +146,54 @@
   // The same pool over three days ("3") or two weeks ("14"), shaped like the week pool so the same tests apply.
   const over = (f, h) => { const t = f && f.t && f.t[h]; return t ? { mid: t[0], up: t[1], down: t[2], agree: [t[3], t[4]], items: t[5], thin: f.thin } : null; };
   const twoWeeks = (f, two) => "Over two weeks the same kind of item went on to " + (two.mid >= 0 ? "beat" : "trail") + " the market by a typical " + pctTxt(two.mid) + " (" + two.agree[0] + " of " + two.agree[1] + " crates went that way on their own).";
+  // ----- Tops and rebounds (scripts/model.py, "cycle") -----
+  // What comes next depends on the pace of the whole market over the past week, so every test here reads the
+  // numbers for today's pace. A sell is a call that the price is near a top; a fall on its own is not one.
+  const cyc = () => (typeof model !== "undefined" && model && model.cycle && model.cycle.states) ? model.cycle : null;
+  const PACE_TXT = { cold: "flat or falling", mild: "rising steadily", hot: "rising fast" };
+  // The item's last week against the market's. `now` is a fresher price than the saved one, when there is one.
+  function ahead(pr, today, now) {
+    const cy = cyc(), tr = trend7(now ? Object.assign({}, pr, { p: now }) : pr, today);
+    return cy && tr != null ? (1 + tr) / (1 + cy.now[1]) - 1 : null;
+  }
+  // How far the item stands under its own high of the two weeks before the newest saved day.
+  function under(pr, now) {
+    const h = parseHist(pr.h); if (h.length < 6) return null;
+    const last = h[h.length - 1], cut = addDays(last[0], -14); let hi = null, n = 0;
+    for (const x of h.slice(0, -1)) if (x[0] >= cut) { n++; if (!hi || x[1] > hi[1]) hi = x; }
+    const p = now || pr.p || last[1];
+    return hi && n >= 5 && p > 0 ? { hi: hi[1], day: hi[0], gap: p / hi[1] - 1 } : null;
+  }
+  const topCounts = (st) => { const t = st.top, b = st.base; return t && t.n >= 40 && t.down >= 0.35 && t.down >= 2 * b.down && t.crates && t.crates[1] >= 3 && t.crates[0] / t.crates[1] >= 0.5; };
+  const dipCounts = (st) => { const d = st.dip; return d && d.n >= 40 && d.up >= 0.6 && d.down <= 0.2; };
+  const basis = (st, v) => v.n + " item-days over " + st.days + " days, in " + st.runs + (st.runs === 1 ? " stretch" : " separate stretches");
+  function topOf(pr, today, now) {
+    const cy = cyc(), st = cy && cy.states[cy.now[0]], a = ahead(pr, today, now);
+    if (!st || a == null || a < cy.ahead || !topCounts(st)) return null;
+    const t = st.top, b = st.base;
+    return { a, note: "It has run " + pctTxt(a) + " ahead of the market over the week, while the market itself is " + PACE_TXT[cy.now[0]] + " (" + (cy.now[1] >= 0 ? "up " : "down ") + pctTxt(cy.now[1]) + "). " +
+      "At that pace, " + pctTxt(t.down) + " of items that far ahead were 5% or more lower a week later (" + pctTxt(t.deep) + " by 15% or more), against " + pctTxt(b.down) + " of items in general, and their typical change was " + (t.mid >= 0 ? "+" : "-") + pctTxt(t.mid) + " against " + (b.mid >= 0 ? "+" : "-") + pctTxt(b.mid) + ". " +
+      "That is what a top has looked like, so this is the time to take the profit. Based on " + basis(st, t) + "." };
+  }
+  function dipOf(c, pr, today, now, s) {
+    const cy = cyc(), st = cy && cy.states[cy.now[0]], u = under(pr, now);
+    if (!st || !u || u.gap > -cy.drop || !dipCounts(st)) return null;
+    // a launch price is not a high to wait for: supply keeps arriving while the crate is open
+    const launch = !!s.cr.start && daysBetween(s.cr.start, u.day) <= 7;
+    if (launch && s.left >= 0) return null;
+    // once the crate has closed, a launch-week high is judged on what other launch-week highs did
+    const d = st.dip, rb = cy.rebound && (launch ? cy.rebound.young : cy.rebound.rest), target = cy.back * u.hi;
+    if (launch && !(rb && rb.n >= 20 && rb.share >= 0.6)) return null;
+    return { target, days: rb && rb.q3 ? rb.q3 : 10, note: "It is " + pctTxt(u.gap) + " under its two-week high of " + kfmt(u.hi) + ", and the market has been " + PACE_TXT[cy.now[0]] + " this week (" + (cy.now[1] >= 0 ? "up " : "down ") + pctTxt(cy.now[1]) + "). " +
+      "After weeks like that, " + pctTxt(d.up) + " of items this far under their high were 5% or more higher a week later and " + pctTxt(d.down) + " were lower (" + basis(st, d) + "). " +
+      (rb && rb.n >= 20 ? "Followed one by one, " + pctTxt(rb.share) + " of " + rb.n + (launch ? " items whose high was a launch-week price, like this one, and" : " items past their crate's first week") + " that dropped this far got back to within 10% of the old high, typically in " + rb.days + " days. " : "") +
+      "So selling here would be selling a dip: hold, and sell at about " + kfmt(target) + ". One caution: dipped items have not risen faster than everything else, so this rests on the market picking up again, as it did after each earlier dip." };
+  }
+  // A pool that trailed the market counts as a reason to sell only if its items also got cheaper in mesos.
+  const cheaper = (f) => f && f.nom && f.nom[0] <= -0.03 && f.nom[1] >= 0.5;
+  const inMesos = (f) => f && f.nom ? " In mesos the typical change was " + (f.nom[0] >= 0 ? "+" : "-") + pctTxt(f.nom[0]) + ", and " + pctTxt(f.nom[1]) + " ended 5% or more lower." : "";
   // A plan for any item, from the model alone. Same shape as a catalog entry, so the page treats both alike.
-  function autoPlan(c, pr, today) {
+  function autoPlan(c, pr, today, now) {
     const out = { auto: true };
     if (!pr || !(pr.p > 0)) return out;
     const s = situation(c, pr, today);
@@ -163,7 +209,12 @@
       if (au && au.end && today <= au.end) { out.by = au.end; out.note += " One thing sets a deadline: any unworn crate item trades in for an Aurora Stamp, trash prices have followed what a stamp is worth, and the stamp shop closes after " + shortDate(au.end) + "."; }
       return out;
     }
-    if (!f) { out.note = "There is not enough price history for items in this situation to say which way it leans."; return out; }
+    // a top first: an item that has run well ahead of a market that is itself running hot
+    const top = topOf(pr, today, now);
+    if (top) { out.plan = "sell"; out.top = true; out.note = top.note; return out; }
+    const dip = dipOf(c, pr, today, now, s);
+    const rebound = () => { out.plan = "keep"; out.rebound = true; out.target = dip.target; out.holdTo = addDays(today, dip.days); out.note = dip.note; return out; };
+    if (!f) { if (dip) return rebound(); out.note = "There is not enough price history for items in this situation to say which way it leans."; return out; }
     if (s.phase === "closing" || s.phase === "last") {
       // while the crate is open, the question is what the same kind of item did once its crate had closed
       const after = forecast(c, pr, today, "fresh");
@@ -176,6 +227,10 @@
       if (leans(after) && after.mid > 0 && !strongUp(f) && !strongDown(f)) { out.none = true; out.fc = after; out.note = "No signal. The " + name + " ends " + shortDate(cr.end) + ", and the past leans towards a rise after a close, but too few crates agree for it to count as a pattern. " + evidence(after); return out; }
     }
     const two = over(f, 14);
+    // Items of this kind kept getting cheaper in mesos (a new crate's pieces while it is still open, mostly).
+    // That is not a dip to wait out: the best price for now is today's.
+    if (strongDown(f) && cheaper(f)) { out.plan = "sell"; out.note = evidence(f) + inMesos(f) + " So the price is unlikely to be better next week than it is now." + (two && two.mid <= f.mid - 0.03 ? " " + twoWeeks(f, two) : ""); return out; }
+    if (dip) return rebound();
     if (strongUp(f)) {
       // how long to hold: two weeks when the lead kept growing past the first week, one week otherwise
       const more = strongUp(two) && two.mid >= f.mid + 0.03;
@@ -183,9 +238,9 @@
       out.note = evidence(f) + (two ? " " + twoWeeks(f, two) + (more ? "" : two.mid <= f.mid - 0.03 ? " The gain came in the first week, so that is the time to sell." : "") : "");
       return out;
     }
-    if (strongDown(f)) { out.plan = "sell"; out.note = evidence(f) + (two && two.mid <= f.mid - 0.03 ? " " + twoWeeks(f, two) : ""); return out; }
+    // Trailing the market is not a fall: in a rising market most of these still gained in mesos, so it is no reason to sell.
+    if (strongDown(f)) { out.none = true; out.note = "No signal. " + evidence(f) + inMesos(f) + " Trailing a rising market is not the same as falling, so this is not a reason to sell; it only says there may be better places for the mesos."; return out; }
     // nothing over one week, but a clear lean over two: act on the longer view
-    if (strongDown(two)) { out.plan = "sell"; out.soon = true; out.note = "Over one week the past does not lean. " + twoWeeks(f, two) + " " + evidence(f); return out; }
     if (strongUp(two)) { out.plan = "keep"; out.holdTo = addDays(today, 14); out.note = "Over one week the past does not lean. " + twoWeeks(f, two) + " " + evidence(f); return out; }
     // The closest pool leans but too few crates are behind it. Look at wider pools for the same kind of item:
     // every price level with the same recent move, then every move at this level, then the whole tier. A wider
@@ -194,7 +249,7 @@
       for (const how of (f.used >= 4 ? ["any", 3, 2] : [2])) {
         const w = wider(f, how); if (!w || (w.mid > 0) !== (f.mid > 0)) continue;
         const tail = " Items exactly like this one lean the same way, but there are too few of them to count on their own.";
-        if (strongDown(w)) { out.plan = "sell"; out.fc = w; out.note = evidence(w) + tail; return out; }
+        if (strongDown(w) && cheaper(w)) { out.plan = "sell"; out.fc = w; out.note = evidence(w) + inMesos(w) + " So the price is unlikely to be better next week than it is now." + tail; return out; }
         if (strongUp(w)) { out.plan = "keep"; out.holdTo = addDays(today, 7); out.fc = w; out.note = evidence(w) + tail; return out; }
       }
     }
@@ -203,9 +258,9 @@
     out.note = (leans(f) && !backed(f) ? "No signal: the past leans one way, but too few crates agree for it to count as a pattern. " : "No signal: the past does not lean either way. ") + evidence(f);
     return out;
   }
-  function planFor(c, pr, today) {
+  function planFor(c, pr, today, now) {
     if (c && (c.plan || c.buy || c.sell)) return c;       // a hand-set plan still wins, though none is saved now
-    return Object.assign({}, c || {}, autoPlan(c, pr, today));
+    return Object.assign({}, c || {}, autoPlan(c, pr, today, now));
   }
 
   // Value of today's holdings on each past day. Days an item has no price yet use its first known price.
@@ -302,5 +357,5 @@
     return { p0, perDay: pr.v || 0, listed: pr.l, sold: pr.sd, rate, lo: p0 * Math.exp(-dn), hi: p0 * Math.exp(up), share, daily, wait, chance, priceFor };
   }
 
-  window.KSBMarket = { planFor, autoPlan, forecast, situation, marketWeek, trend7, crateStats, trash, portfolioSeries, goodBuys, renderBuys, addDays, sellModel };
+  window.KSBMarket = { planFor, autoPlan, marketPace: () => { const cy = cyc(), st = cy && cy.states[cy.now[0]]; return st ? { pace: cy.now[0], text: PACE_TXT[cy.now[0]], move: cy.now[1], day: cy.now[2], base: st.base, days: st.days, runs: st.runs } : null; }, forecast, situation, marketWeek, trend7, crateStats, trash, portfolioSeries, goodBuys, renderBuys, addDays, sellModel };
 })();

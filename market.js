@@ -121,12 +121,17 @@
     }
     return null;
   }
+  // A wider pool for the same item: every price level with the same recent move ("any"), or the first n parts.
+  function wider(f, how) {
+    const s = f.sit, key = how === "any" ? [f.phase, s.tier, "any", s.move].join("|") : [f.phase, s.tier, s.level].slice(0, how).join("|"), v = model.pools[key];
+    return v && v.items >= (model.minItems || 8) && v.crates >= 2 ? Object.assign({ used: how === "any" ? 4 : how, anyLevel: how === "any", phase: f.phase, sit: s, thin: false }, v) : null;
+  }
   const PHASE_TXT = { open: "while their crate still had more than two weeks to run", closing: "in a crate's last two weeks", last: "in the last days before their crate closed", fresh: "in the ten days after their crate closed", settled: "two to four weeks after their crate closed", old: "more than a month after their crate closed" };
   const LEVEL_TXT = { floor: "priced at their crate's floor", mid: "priced up to four times their crate's floor", high: "priced more than four times their crate's floor" };
   const MOVE_TXT = { down: "that had just fallen against the market", up: "that had just risen against the market", flat: "that had been steady", na: "in their first week" };
   // One sentence of evidence: what the pool did, how wide the spread was, and how much it rests on.
   function evidence(f) {
-    const s = f.sit, who = (f.used >= 2 ? (s.tier === "rare" ? "Rarer items" : "Common items") : "Crate items") + (f.used >= 3 ? " " + LEVEL_TXT[s.level] : "") + (f.used >= 4 ? " " + MOVE_TXT[s.move] : "");
+    const s = f.sit, who = (f.used >= 2 ? (s.tier === "rare" ? "Rarer items" : "Common items") : "Crate items") + (f.used >= 3 && !f.anyLevel ? " " + LEVEL_TXT[s.level] : "") + (f.used >= 4 ? " " + MOVE_TXT[s.move] : "");
     const side = (x) => pctTxt(x) + (x >= 0 ? " ahead" : " behind");
     return who + ", " + PHASE_TXT[f.phase] + ", went on to " + (f.mid >= 0.005 ? "beat the market by a typical " + pctTxt(f.mid) : f.mid <= -0.005 ? "trail the market by a typical " + pctTxt(f.mid) : "move with the market") +
       " over the next week (middle half: " + side(f.q1) + " to " + side(f.q3) + "). Based on " + f.items + " items from " + f.crates + (f.crates === 1 ? " crate." : " crates" + (f.agree && f.agree[1] >= 2 && Math.abs(f.mid) >= 0.02 ? ", " + f.agree[0] + " of " + f.agree[1] + " of which went that way on their own." : "."));
@@ -182,6 +187,17 @@
     // nothing over one week, but a clear lean over two: act on the longer view
     if (strongDown(two)) { out.plan = "sell"; out.soon = true; out.note = "Over one week the past does not lean. " + twoWeeks(f, two) + " " + evidence(f); return out; }
     if (strongUp(two)) { out.plan = "keep"; out.holdTo = addDays(today, 14); out.note = "Over one week the past does not lean. " + twoWeeks(f, two) + " " + evidence(f); return out; }
+    // The closest pool leans but too few crates are behind it. Look at wider pools for the same kind of item:
+    // every price level with the same recent move, then every move at this level, then the whole tier. A wider
+    // pool counts only when it is backed in its own right and leans the same way.
+    if (leans(f) && !backed(f) && f.used >= 3) {
+      for (const how of (f.used >= 4 ? ["any", 3, 2] : [2])) {
+        const w = wider(f, how); if (!w || (w.mid > 0) !== (f.mid > 0)) continue;
+        const tail = " Items exactly like this one lean the same way, but there are too few of them to count on their own.";
+        if (strongDown(w)) { out.plan = "sell"; out.fc = w; out.note = evidence(w) + tail; return out; }
+        if (strongUp(w)) { out.plan = "keep"; out.holdTo = addDays(today, 7); out.fc = w; out.note = evidence(w) + tail; return out; }
+      }
+    }
     // no signal: say whether that is because nothing leaned, or because something leaned but is not backed widely enough
     out.none = true;
     out.note = (leans(f) && !backed(f) ? "No signal: the past leans one way, but too few crates agree for it to count as a pattern. " : "No signal: the past does not lean either way. ") + evidence(f);

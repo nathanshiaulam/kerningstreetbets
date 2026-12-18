@@ -91,12 +91,13 @@ def build():
             past = at(ser, d, -7); pm = market.get((day0(d) - datetime.timedelta(days=7)).isoformat())
             mv = move_of((p / past) / (1 + pm) - 1 if past and pm is not None else None)       # the past week, against the market too
             key = (phase_of(d, cr), tier, level_of(p, fl), mv); chg = (fut / p) / (1 + market[d]) - 1
-            for k in (key, key[:3], key[:2], key[:1]):
+            keys = (key, key[:3], key[:2], key[:1], (key[0], key[1], "any", key[3]))     # the last: every price level, same recent move
+            for k in keys:
                 pools.setdefault("|".join(k), []).append((chg, s, c["c"]))
             for h in OTHER:
                 fh = at(ser, d, h)
                 if fh and d in other[h]:
-                    for k in (key, key[:3], key[:2], key[:1]): pools_h[h].setdefault("|".join(k), []).append(((fh / p) / (1 + other[h][d]) - 1, s, c["c"]))
+                    for k in keys: pools_h[h].setdefault("|".join(k), []).append(((fh / p) / (1 + other[h][d]) - 1, s, c["c"]))
     out = {}
     def brief(rows):                 # [typical move, share that rose, share that fell, crates agreeing, crates counted, items]
         xs = sorted(r[0] for r in rows); n = len(xs); mid = xs[min(n - 1, int(0.5 * (n - 1) + 0.5))]; by = {}
@@ -119,7 +120,7 @@ def build():
 
 if __name__ == "__main__":
     M = build(); json.dump(M, open(os.path.join(store.ROOT, "model.json"), "w"), separators=(",", ":"))
-    P = M["pools"]; full = [k for k in P if k.count("|") == 3]
+    P = M["pools"]; full = [k for k in P if k.count("|") == 3 and "|any|" not in k]
     print("model built from %s to %s: %d pools, %d with all four parts, %d of those resting on %d items or more" % (M["from"], M["to"], len(P), len(full), sum(1 for k in full if P[k]["items"] >= MIN_ITEMS), MIN_ITEMS))
     if "--show" in sys.argv:
         for k in sorted(P, key=lambda k: (k.count("|"), k)): v = P[k]; print("%-32s mid %+5.0f%%  half between %+4.0f%% and %+4.0f%%  rose %3.0f%% fell %3.0f%%  %4d days %3d items %d crates" % (k, v["mid"] * 100, v["q1"] * 100, v["q3"] * 100, v["up"] * 100, v["down"] * 100, v["days"], v["items"], v["crates"]))

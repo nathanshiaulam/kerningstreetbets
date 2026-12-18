@@ -6,7 +6,7 @@
 (function () {
   "use strict";
   const S = window.KSBScan;
-  const st = { on: false, stream: null, track: null, video: null, timer: null, s: null, grid: null, sawOpenGrid: false, map: new S.InvMap(), named: [], manual: [], book: [], sigs: null, sigsLoading: null, dbCache: [], pending: 0, hover: null, lastRows: null, busy: false, ocr: null, ocrLoading: null, dirty: true, undo: null, ac: null, lastTick: 0, lastTips: [], frame: null, res: null, armed: 0 };
+  const st = { on: false, stream: null, track: null, video: null, timer: null, s: null, grid: null, sawOpenGrid: false, map: new S.InvMap(), named: [], manual: [], book: [], learned: [], sigs: null, sigsLoading: null, dbCache: [], pending: 0, hover: null, lastRows: null, busy: false, ocr: null, ocrLoading: null, dirty: true, undo: null, ac: null, lastTick: 0, lastTips: [], frame: null, res: null, armed: 0 };
   const TIP_SAME = 14;   // two tooltip icons this close are the same item
   const here = (p) => new URL(p, document.baseURI).href;
   const fc = document.createElement("canvas"), fx = fc.getContext("2d", { willReadFrequently: true });
@@ -44,6 +44,27 @@
   }
   const knownNames = () => { const set = new Set(Object.values(catalog).map((c) => c.n)); pf.holdings.forEach((h) => { if (h.ok !== false && h.slug) set.add(h.name); }); st.named.forEach((n) => set.add(n.name)); return [...set]; };
 
+  // Icons learned from this player's own scans. The first time an item is named by a hover, a typed name or
+  // the pick-list, its slot picture is saved in this browser with the name, and from then on that picture
+  // names the item on sight. This is what covers a new crate before any outside icon source has it, and it
+  // outlasts the item leaving the portfolio. Clearing a name forgets its picture; a new name replaces it.
+  const LEARN_KEY = "ksb.icons.v1", LEARN_MAX = 500;
+  const encFp = (fp) => { const a = new Uint8Array(Int16Array.from(fp, (v) => Math.round(v)).buffer); let t = ""; for (let i = 0; i < a.length; i++) t += String.fromCharCode(a[i]); return btoa(t); };
+  const decFp = (t) => { const b = atob(t), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return Float32Array.from(new Int16Array(a.buffer)); };
+  function loadLearned() {
+    try { return (JSON.parse(localStorage.getItem(LEARN_KEY) || "[]") || []).filter((e) => e && typeof e.n === "string" && e.n && typeof e.f === "string").map((e) => ({ name: e.n, fp: decFp(e.f) })).filter((e) => e.fp.length === 768); } catch (e) { return []; }
+  }
+  function saveLearned() { try { localStorage.setItem(LEARN_KEY, JSON.stringify(st.learned.slice(-LEARN_MAX).map((e) => ({ n: e.name, f: encFp(e.fp) })))); } catch (e) {} }
+  // Returns true when the saved list changed. An empty name forgets the picture.
+  function learn(fp, name) {
+    let hit = false, changed = false;
+    for (let i = st.learned.length - 1; i >= 0; i--) {
+      const e = st.learned[i]; if (S.dist(e.fp, fp) > S.SAME) continue;
+      if (!name) { st.learned.splice(i, 1); changed = true; } else { if (e.name !== name) { e.name = name; changed = true; } hit = true; }
+    }
+    if (name && !hit) { st.learned.push({ name, fp: Float32Array.from(fp) }); changed = true; }
+    return changed;
+  }
   // Names carry over between scans: every named row in the portfolio keeps its icon, and that icon
   // names the same item next time without a hover.
   async function loadBook() {
@@ -174,6 +195,7 @@
     const budget = { n: opts && opts.all ? 1e9 : 3 }; st.pending = 0;
     for (const r of rows) { const m = r.g.red ? dbName(r.g, budget) : null; if (m && m.sure) { r.name = m.name; r.slug = m.slug; r.src = "dictionary"; } else if (m && m.twin) { r.hint = m.name + " or " + m.twin; r.alts = m.alts && m.alts.length > 1 ? m.alts.map((x) => x.name) : [m.name, m.twin]; } }
     for (const r of rows) { let best = null; for (const bk of st.book) { const d = S.dist(bk.fp, r.g.fp); if (d <= S.SAME && (!best || d < best.d)) best = { d, bk }; } if (best) { r.name = best.bk.name; r.slug = null; r.src = "book"; } }
+    for (const r of rows) { let best = null; for (const bk of st.learned) { const d = S.dist(bk.fp, r.g.fp); if (d <= S.SAME && (!best || d < best.d)) best = { d, bk }; } if (best) { r.name = best.bk.name; r.slug = null; r.src = "learned"; r.alts = null; } }
     const loose = [];
     for (const n of st.named) {
       if (groups.length && (!n.m || n.mv !== st.map.ver)) { n.m = S.matchTip(n.crop, groups); n.mv = st.map.ver; }   // matching is slow: redo only when the map changes
@@ -194,6 +216,8 @@
     $("#scanCounts").textContent = st.map.rows.length
       ? st.map.filled() + " rows mapped · " + res.red + " sellable items in " + sellRows.length + " kinds · " + named + " of " + sellRows.length + " named" + (res.purple ? " · " + res.purple + " worn left out" : "") + (st.map.gaps ? " · gap in the scan, so these counts may be off: scroll back through the rows you skipped" : "") + (blk.length ? " · " + blk.length + (blk.length === 1 ? " slot" : " slots") + " not read yet (shown below)" : st.map.gaps ? "" : " · every slot in these rows read") + (st.pending ? " · naming " + st.pending + " more…" : "")
       : st.named.length ? st.named.length + " names read. Scroll through the inventory with no item hovered so the items can be counted." : "";
+    { let ch = false; for (const r of res.rows) if (r.name && r.src === "hover" && r.g.red) ch = learn(r.g.fp, r.name) || ch; if (ch) saveLearned(); }
+    const fg = $("#scanForget"); if (fg) { fg.hidden = !st.learned.length; fg.textContent = "Forget " + st.learned.length + " learned icon" + (st.learned.length === 1 ? "" : "s"); }
     // What the scan is worth so far, before any sync: each named, sellable kind at the price the portfolio
     // would give it (recent sales when there is a fresh read, else the usual price).
     let worth = 0, priced = 0, noPrice = 0;
@@ -218,7 +242,7 @@
     list.replaceChildren();
     const order = sellRows.slice().sort((a, b) => (a.name ? 1 : 0) - (b.name ? 1 : 0) || a.g.slots[0][0] - b.g.slots[0][0] || a.g.slots[0][1] - b.g.slots[0][1]);
     for (const r of order) {
-      const commit = (v) => { const m = st.manual.find((x) => S.dist(x.fp, r.g.fp) <= S.SAME); if (m) m.name = v; else st.manual.push({ fp: r.g.fp, name: v }); st.dirty = true; renderScan(); };
+      const commit = (v) => { const m = st.manual.find((x) => S.dist(x.fp, r.g.fp) <= S.SAME); if (m) m.name = v; else st.manual.push({ fp: r.g.fp, name: v }); if (learn(r.g.fp, v)) saveLearned(); st.dirty = true; renderScan(); };
       const typed = () => { const t = el("input", { class: "in", value: r.name || "", placeholder: res.loose.length ? "Not named yet: pick one of the names read below, or hover it again" : "Not named yet: hover it in game, or type its name", "aria-label": "Item name", list: "scanLoose" }); t.addEventListener("change", () => { const v = t.value.trim(); t.blur(); commit(v); }); return t; };
       // A picture that fits several icons equally (rings of one set, recolours) gets a pick-list of those
       // names in place of the text box. "None of these" swaps the text box back in.
@@ -392,6 +416,8 @@
     st.armed = 0; b.textContent = "Sync portfolio to this scan"; applyScan();
   });
   $("#scanUndo").addEventListener("click", () => { if (!st.undo) return; pf.holdings = st.undo; st.undo = null; sel = null; changed(); $("#scanUndo").hidden = true; $("#scanMsg").textContent = "Put your portfolio back the way it was before the sync."; });
+  st.learned = loadLearned();
+  $("#scanForget").addEventListener("click", () => { st.learned = []; saveLearned(); st.dirty = true; renderScan(); });
   $("#scanCopy").addEventListener("click", async () => {
     const res = st.res || results(), f1 = (x) => (x == null || !isFinite(x) ? null : +x.toFixed(1));
     const text = JSON.stringify({ scale: f1(st.s * 100) / 100, frame: st.frame, grid: st.grid && [Math.round(st.grid.x0), Math.round(st.grid.y0)], rows: st.map.rows.length, stretches: st.map.segs.map((g) => g.rows.length), blocked: st.map.blocked().map((b) => [b.seg, b.row, b.col]), filled: st.map.filled(), kinds: res.rows.length, named: st.named.length,

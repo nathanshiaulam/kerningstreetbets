@@ -37,7 +37,6 @@ export async function signature(buf) {
 if (process.argv[1] && process.argv[1].endsWith("build-icons.mjs")) {
   try {
     const market = await (await fetch("https://maplestory-classic.com/market.json", { headers: UA })).json();
-    const COZY_GAP = 3000, COZY_MAX = 150, cozy = { off: false, used: 0 };
     const byName = new Map(), bySlug = new Map();
     for (const it of market.items || []) { byName.set(norm(it.n), it); bySlug.set(it.s, it); }
     for (const [slug, c] of Object.entries(catalog.items)) {
@@ -51,15 +50,6 @@ if (process.argv[1] && process.argv[1].endsWith("build-icons.mjs")) {
         for (const cand of [...new Set([ts, slug, plain(c.n), plain(it ? it.n : c.n)])]) { res = await fetch("https://maplestory-classic.com/img/items/" + cand + ".webp", { headers: UA }); if (res.ok) break; await sleep(120); }
         // The tracker only has a picture once it has listed the item, which can lag a new crate by days.
         // maplestory.io serves the game's own icons by item id, which the Cozy job saves as `g`.
-        // Cozy Markets serves each item's icon as a small file numbered by its item id. It is asked only for an
-        // item nothing else has a picture of, one request at a time with a three-second gap, each icon once
-        // ever, and not again in this run after any sign of a limit or an error (never retried).
-        if ((!res || !res.ok) && c.id && !cozy.off && cozy.used < COZY_MAX) {
-          await sleep(COZY_GAP); cozy.used++;
-          res = await fetch("https://cozy.markets/api/icons/" + c.id + ".png", { headers: UA });
-          if (res.ok) log.byCozy = (log.byCozy || 0) + 1;
-          else if (res.status === 429 || res.status === 403 || res.status >= 500) { cozy.off = true; log.cozyStopped = res.status; }
-        }
         if ((!res || !res.ok) && c.g) { for (const ver of ["83", "62"]) { res = await fetch("https://maplestory.io/api/GMS/" + ver + "/item/" + c.g + "/icon", { headers: UA }); if (res.ok) { log.byId = (log.byId || 0) + 1; break; } await sleep(120); } }
         if (!res || !res.ok) { log.failed.push([slug, res ? res.status : 0]); continue; }
         const sig = await signature(Buffer.from(await res.arrayBuffer()));

@@ -1,5 +1,5 @@
 {
- "ranAt": "2026-12-18T12:54:40.086Z",
+ "ranAt": "2026-12-18T19:48:24.270Z",
  "ok": true,
  "status": 200,
  "updatedAt": "2026-12-15T18:00:52+00:00",
@@ -83,8 +83,8 @@
  ],
  "added": 0,
  "matched": 627,
- "changed": 0,
- "kept": 609,
+ "changed": 2,
+ "kept": 608,
  "unmatched": [
   "Buddy Overall Jeans (Blue or Red)",
   "Gloves Magic Attack Scroll: Chaos",
@@ -150,7 +150,7 @@
  "implausible": [
   [
    "Sky Blue Laced Cap",
-   143749,
+   144500,
    1999
   ]
  ]

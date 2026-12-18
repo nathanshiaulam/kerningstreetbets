@@ -508,13 +508,13 @@ function signalFor(c, p, today, named) {
   if (!c) return { key: "any", label: "Sell anytime", why: "No plan is saved for this item, so it falls under the catch-all: sell whenever you want the mesos." };
   if (c.sell && p >= c.sell) return { key: "sell", label: "Target hit", why: "The price reached its sell level of " + full(c.sell) + "." };
   if (c.sellFrom && today >= c.sellFrom) return { key: "sell", label: "Sell now", why: c.note || "Its crate has closed, which is what this plan was waiting for." };
-  if (c.plan === "sell") return { key: "sell", label: "Sell now", why: c.note || "" };
+  if (c.plan === "sell") return { key: "sell", label: c.soon ? "Sell this week" : "Sell now", why: c.note || "" };
   if (c.reviewBy && c.floor && today >= c.reviewBy && p < c.floor) return { key: "sell", label: "Cut", why: "It is still under its floor of " + full(c.floor) + " after the review date, so it is not behaving like a winner." };
   if (c.plan === "bounce") return { key: "later", label: (c.auto ? "Hold to " : "Sell ") + shortDate(c.sellFrom || c.e), why: (c.note ? c.note + " " : "") + (c.auto ? "So hold through the close and look again on " + shortDate(c.sellFrom) + "." : "Wait for the crate to close" + (c.sell ? ", or sell at " + full(c.sell) + " if it gets there first." : ".")) };
-  if (c.plan === "keep") return { key: "keep", label: c.buy && p <= c.buy ? "Hold · buy zone" : "Hold", why: (c.note ? c.note + " " : "") + (c.reviewBy ? "Review on " + shortDate(c.reviewBy) + "." : "") };
+  if (c.plan === "keep") return { key: "keep", label: c.buy && p <= c.buy ? "Hold · buy zone" : c.auto && c.holdTo ? "Hold to " + shortDate(c.holdTo) : "Hold", why: (c.note ? c.note + " " : "") + (c.auto && c.holdTo ? "Look again on " + shortDate(c.holdTo) + "; the signal is worked out afresh each day, so the date moves if the lean is still there." : c.reviewBy ? "Review on " + shortDate(c.reviewBy) + "." : "") };
   if (c.plan === "wear") return { key: "keep", label: "Wear or sell", why: c.note || "" };
   if (c.none) return { key: "none", label: "No signal", why: c.note || "" };
-  return { key: "any", label: "Sell anytime", why: c.note || "Common item: liquid, with little to gain from waiting." };
+  return { key: "any", label: c.by ? "Sell by " + shortDate(c.by) : "Sell anytime", why: c.note || "Common item: liquid, with little to gain from waiting." };
 }
 function view(h) {
   const pr = h.slug ? prices.items[h.slug] : null;
@@ -955,7 +955,7 @@ $("#copyBtn").addEventListener("click", async () => {
 });
 
 /* ---------- update and reset ---------- */
-const BUILD = "2026-12-18 12:05 PT";
+const BUILD = "2026-12-18 12:30 PT";
 async function freshReload() {
   // Re-download every file past the browser's cache, then reload: the same result as a hard refresh.
   const files = ["./", "index.html", "scan.js", "scan-core.js", "market.js", "data/prices.json", "data/catalog.json", "data/model.json", "data/icons.json"];

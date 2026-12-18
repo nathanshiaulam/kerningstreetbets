@@ -138,6 +138,9 @@
   const strongUp = (f) => backed(f) && f.mid >= 0.05 && f.up >= 0.55, strongDown = (f) => backed(f) && f.mid <= -0.05 && f.down >= 0.55;
   const leans = (f) => f && Math.abs(f.mid) >= 0.05 && (f.mid > 0 ? f.up : f.down) >= 0.55;
 
+  // The same pool over three days ("3") or two weeks ("14"), shaped like the week pool so the same tests apply.
+  const over = (f, h) => { const t = f && f.t && f.t[h]; return t ? { mid: t[0], up: t[1], down: t[2], agree: [t[3], t[4]], items: t[5], thin: f.thin } : null; };
+  const twoWeeks = (f, two) => "Over two weeks the same kind of item went on to " + (two.mid >= 0 ? "beat" : "trail") + " the market by a typical " + pctTxt(two.mid) + " (" + two.agree[0] + " of " + two.agree[1] + " crates went that way on their own).";
   // A plan for any item, from the model alone. Same shape as a catalog entry, so the page treats both alike.
   function autoPlan(c, pr, today) {
     const out = { auto: true };
@@ -147,7 +150,14 @@
     const p = pr.p, cr = s.cr, name = cr.name, f = forecast(c, pr, today);
     out.fc = f;
     const junk = trash(c, pr, today);
-    if (junk) { out.note = "It is priced like the clearest trash of the " + name + " (about " + kfmt(junk.p) + ")" + (junk.t != null ? " and has not risen faster than it over the week (the trash is " + (junk.t >= 0 ? "up " : "down ") + pctTxt(junk.t) + ")" : "") + ", so there is nothing to wait for."; return out; }
+    if (junk) {
+      out.note = "It is priced like the clearest trash of the " + name + " (about " + kfmt(junk.p) + ")" + (junk.t != null ? " and has not risen faster than it over the week (the trash is " + (junk.t >= 0 ? "up " : "down ") + pctTxt(junk.t) + ")" : "") + ", so there is nothing to wait for.";
+      // Trash has one deadline. Any unworn crate item trades in for an Aurora Stamp, and trash prices have
+      // followed what a stamp is worth, so the day the stamp shop closes that support goes.
+      const au = crates.AURORA;
+      if (au && au.end && today <= au.end) { out.by = au.end; out.note += " One thing sets a deadline: any unworn crate item trades in for an Aurora Stamp, trash prices have followed what a stamp is worth, and the stamp shop closes after " + shortDate(au.end) + "."; }
+      return out;
+    }
     if (!f) { out.note = "There is not enough price history for items in this situation to say which way it leans."; return out; }
     if (s.phase === "closing" || s.phase === "last") {
       // while the crate is open, the question is what the same kind of item did once its crate had closed
@@ -160,8 +170,18 @@
       }
       if (leans(after) && after.mid > 0 && !strongUp(f) && !strongDown(f)) { out.none = true; out.fc = after; out.note = "No signal. The " + name + " ends " + shortDate(cr.end) + ", and the past leans towards a rise after a close, but too few crates agree for it to count as a pattern. " + evidence(after); return out; }
     }
-    if (strongUp(f)) { out.plan = "keep"; if (s.phase === "fresh") out.reviewBy = addDays(cr.end, 10); out.note = evidence(f); return out; }
-    if (strongDown(f)) { out.plan = "sell"; out.note = evidence(f); return out; }
+    const two = over(f, 14);
+    if (strongUp(f)) {
+      // how long to hold: two weeks when the lead kept growing past the first week, one week otherwise
+      const more = strongUp(two) && two.mid >= f.mid + 0.03;
+      out.plan = "keep"; out.holdTo = addDays(today, more ? 14 : 7); if (s.phase === "fresh") out.reviewBy = addDays(cr.end, 10);
+      out.note = evidence(f) + (two ? " " + twoWeeks(f, two) + (more ? "" : two.mid <= f.mid - 0.03 ? " The gain came in the first week, so that is the time to sell." : "") : "");
+      return out;
+    }
+    if (strongDown(f)) { out.plan = "sell"; out.note = evidence(f) + (two && two.mid <= f.mid - 0.03 ? " " + twoWeeks(f, two) : ""); return out; }
+    // nothing over one week, but a clear lean over two: act on the longer view
+    if (strongDown(two)) { out.plan = "sell"; out.soon = true; out.note = "Over one week the past does not lean. " + twoWeeks(f, two) + " " + evidence(f); return out; }
+    if (strongUp(two)) { out.plan = "keep"; out.holdTo = addDays(today, 14); out.note = "Over one week the past does not lean. " + twoWeeks(f, two) + " " + evidence(f); return out; }
     // no signal: say whether that is because nothing leaned, or because something leaned but is not backed widely enough
     out.none = true;
     out.note = (leans(f) && !backed(f) ? "No signal: the past leans one way, but too few crates agree for it to count as a pattern. " : "No signal: the past does not lean either way. ") + evidence(f);

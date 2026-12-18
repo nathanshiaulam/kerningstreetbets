@@ -34,7 +34,7 @@ usage: python3 scripts/model.py            write data/model.json and print a sum
 import sys, os, json, datetime, statistics
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import store
-HORIZON = 7; MIN_ITEMS = 8
+HORIZON = 7; MIN_ITEMS = 8; OTHER = (3, 14)
 
 def phase_of(day, cr):
     d = datetime.date.fromisoformat
@@ -74,6 +74,12 @@ def build():
     for d in days:
         xs = sorted(f / ser[d] - 1 for ser in series.values() if d in ser for f in [at(ser, d, HORIZON)] if f)
         if len(xs) >= 30: market[d] = xs[len(xs) // 2]
+    # The same again over three days and over two weeks, to say when a lean shows up and whether it lasts.
+    other = {h: {} for h in OTHER}; pools_h = {h: {} for h in OTHER}
+    for h in OTHER:
+        for d in days:
+            xs = sorted(f / ser[d] - 1 for ser in series.values() if d in ser for f in [at(ser, d, h)] if f)
+            if len(xs) >= 30: other[h][d] = xs[len(xs) // 2]
     for s, ser in series.items():
         c = items[s]; cr = crates.get(c["c"])
         if not cr or not cr.get("end"): continue
@@ -87,7 +93,16 @@ def build():
             key = (phase_of(d, cr), tier, level_of(p, fl), mv); chg = (fut / p) / (1 + market[d]) - 1
             for k in (key, key[:3], key[:2], key[:1]):
                 pools.setdefault("|".join(k), []).append((chg, s, c["c"]))
+            for h in OTHER:
+                fh = at(ser, d, h)
+                if fh and d in other[h]:
+                    for k in (key, key[:3], key[:2], key[:1]): pools_h[h].setdefault("|".join(k), []).append(((fh / p) / (1 + other[h][d]) - 1, s, c["c"]))
     out = {}
+    def brief(rows):                 # [typical move, share that rose, share that fell, crates agreeing, crates counted, items]
+        xs = sorted(r[0] for r in rows); n = len(xs); mid = xs[min(n - 1, int(0.5 * (n - 1) + 0.5))]; by = {}
+        for r in rows: by.setdefault(r[2], []).append(r[0])
+        meds = [sorted(v)[len(v) // 2] for v in by.values() if len(v) >= 5]
+        return [round(mid, 3), round(sum(1 for x in xs if x > 0.02) / n, 2), round(sum(1 for x in xs if x < -0.02) / n, 2), sum(1 for m in meds if (m >= 0.02 if mid > 0 else m <= -0.02)), len(meds), len({r[1] for r in rows})]
     for k, rows in pools.items():
         xs = sorted(r[0] for r in rows); n = len(xs); q = lambda f: xs[min(n - 1, int(f * (n - 1) + 0.5))]
         by = {}
@@ -96,6 +111,8 @@ def build():
         same = sum(1 for m in meds if (m >= 0.02 if mid > 0 else m <= -0.02))
         out[k] = {"agree": [same, len(meds)], "mid": round(q(0.5), 3), "q1": round(q(0.25), 3), "q3": round(q(0.75), 3), "up": round(sum(1 for x in xs if x > 0.02) / n, 2), "down": round(sum(1 for x in xs if x < -0.02) / n, 2),
                   "days": n, "items": len({r[1] for r in rows}), "crates": len({r[2] for r in rows})}
+        t = {str(h): brief(pools_h[h][k]) for h in OTHER if len(pools_h[h].get(k, [])) >= 20}
+        if t: out[k]["t"] = t
     return {"v": 1, "horizon": HORIZON, "minItems": MIN_ITEMS,
             "from": days[0] if days else None, "to": days[-1] if days else None,
             "market": {d: round(v, 3) for d, v in sorted(market.items())[-21:]}, "pools": out}

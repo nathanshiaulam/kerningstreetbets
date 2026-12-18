@@ -1,6 +1,6 @@
 {
- "ranAt": "2026-12-18T19:29:25.081Z",
- "added": 0,
+ "ranAt": "2026-12-18T19:33:24.415Z",
+ "added": 49,
  "skipped": 444,
  "failed": [
   [
@@ -42,206 +42,152 @@
   [
    "snowman",
    404
-  ],
+  ]
+ ],
+ "sizes": {
+  "26x28": 2,
+  "29x30": 1,
+  "30x31": 1,
+  "36x31": 1,
+  "28x30": 2,
+  "28x27": 1,
+  "26x30": 3,
+  "30x30": 2,
+  "26x31": 4,
+  "33x31": 2,
+  "31x29": 2,
+  "30x27": 1,
+  "31x30": 2,
+  "26x29": 2,
+  "27x31": 2,
+  "31x32": 3,
+  "30x29": 1,
+  "28x28": 1,
+  "34x33": 1,
+  "32x32": 1,
+  "26x32": 1,
+  "31x27": 1,
+  "28x29": 3,
+  "31x31": 1,
+  "26x33": 1,
+  "28x31": 1,
+  "33x27": 1,
+  "29x36": 1,
+  "30x32": 1,
+  "27x33": 1,
+  "31x34": 2
+ },
+ "samples": [
   [
    "black-santa-boots",
-   404
+   26,
+   28,
+   1,
+   [
+    0,
+    0,
+    25,
+    27
+   ],
+   [
+    26,
+    28,
+    "png",
+    true
+   ]
   ],
   [
    "brown-bubble-jeans",
-   404
+   29,
+   30,
+   1,
+   [
+    0,
+    0,
+    28,
+    29
+   ],
+   [
+    29,
+    30,
+    "png",
+    true
+   ]
   ],
   [
    "christmas-cape",
-   404
+   30,
+   31,
+   1,
+   [
+    0,
+    0,
+    29,
+    30
+   ],
+   [
+    30,
+    31,
+    "png",
+    true
+   ]
   ],
   [
    "christmas-casual-outfit",
-   404
+   36,
+   31,
+   1,
+   [
+    0,
+    0,
+    35,
+    30
+   ],
+   [
+    36,
+    31,
+    "png",
+    true
+   ]
   ],
   [
    "christmas-padded-jacket",
-   404
+   28,
+   30,
+   1,
+   [
+    0,
+    0,
+    27,
+    29
+   ],
+   [
+    28,
+    30,
+    "png",
+    true
+   ]
   ],
   [
    "fluffy-slippers",
-   404
-  ],
-  [
-   "heart",
-   404
-  ],
-  [
-   "maplemas-light-hairband",
-   404
-  ],
-  [
-   "mrs-claus-costume",
-   404
-  ],
-  [
-   "neon-amulet",
-   404
-  ],
-  [
-   "orange-snowflake-sweater",
-   404
-  ],
-  [
-   "plaid-roll-up-jeans",
-   404
-  ],
-  [
-   "preppy-red-and-white",
-   404
-  ],
-  [
-   "raccoon-earmuffs",
-   404
-  ],
-  [
-   "red-and-black-warm-ups",
-   404
-  ],
-  [
-   "red-checkered-pants",
-   404
-  ],
-  [
-   "red-double-coat",
-   404
-  ],
-  [
-   "red-festive-gumball",
-   404
-  ],
-  [
-   "red-plaid-duffle-coat",
-   404
-  ],
-  [
-   "red-santa-boots",
-   404
-  ],
-  [
-   "red-sweater",
-   404
-  ],
-  [
-   "reindeer-hat",
-   404
-  ],
-  [
-   "reindeer-suit",
-   404
-  ],
-  [
-   "rudi-s-hat",
-   404
-  ],
-  [
-   "rudi-s-outfit",
-   404
-  ],
-  [
-   "rudolph-slippers",
-   404
-  ],
-  [
-   "santa-beard",
-   404
-  ],
-  [
-   "santa-boy-boots",
-   404
-  ],
-  [
-   "santa-boy-hat",
-   404
-  ],
-  [
-   "santa-boy-overall",
-   404
-  ],
-  [
-   "santa-buddy",
-   404
-  ],
-  [
-   "santa-girl-boots",
-   404
-  ],
-  [
-   "santa-girl-hat",
-   404
-  ],
-  [
-   "santa-girl-overall",
-   404
-  ],
-  [
-   "santa-gloves",
-   404
-  ],
-  [
-   "santa-hat",
-   404
-  ],
-  [
-   "snow-earrings",
-   404
-  ],
-  [
-   "snowman-cape",
-   404
-  ],
-  [
-   "snowman-costume",
-   404
-  ],
-  [
-   "snowman-gloves",
-   404
-  ],
-  [
-   "snowman-mask",
-   404
-  ],
-  [
-   "snowman-padded-jacket",
-   404
-  ],
-  [
-   "snowy-christmas-chat-ring",
-   404
-  ],
-  [
-   "snowy-christmas-label-ring",
-   404
-  ],
-  [
-   "star-face-painting",
-   404
-  ],
-  [
-   "two-tone-white-jeans",
-   404
-  ],
-  [
-   "white-bandage-alt",
-   404
-  ],
-  [
-   "white-checkered-pants",
-   404
-  ],
-  [
-   "white-festive-gumball",
-   404
+   28,
+   27,
+   1,
+   [
+    0,
+    0,
+    27,
+    26
+   ],
+   [
+    28,
+    27,
+    "png",
+    true
+   ]
   ]
  ],
- "sizes": {},
- "samples": [],
+ "byMeowdb": 49,
  "ok": true,
- "total": 444
+ "total": 493
 }

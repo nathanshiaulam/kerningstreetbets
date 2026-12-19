@@ -1,7 +1,7 @@
 {
- "ranAt": "2026-12-18T19:37:03.762Z",
- "added": 4,
- "skipped": 489,
+ "ranAt": "2026-12-19T15:36:54.398Z",
+ "added": 1,
+ "skipped": 493,
  "failed": [
   [
    "founders-mystery-fashion-crate",
@@ -45,86 +45,29 @@
   ]
  ],
  "sizes": {
-  "30x32": 1,
-  "33x33": 1,
-  "28x31": 1,
-  "31x30": 1
+  "32x32": 1
  },
  "samples": [
   [
-   "rudolph",
-   30,
+   "ribbon",
+   32,
    32,
    1,
    [
     0,
     0,
-    29,
+    31,
     31
    ],
    [
-    30,
     32,
-    "png",
-    true
-   ]
-  ],
-  [
-   "rudolph-stick",
-   33,
-   33,
-   1,
-   [
-    0,
-    0,
     32,
-    32
-   ],
-   [
-    33,
-    33,
-    "png",
-    true
-   ]
-  ],
-  [
-   "santa-sack",
-   28,
-   31,
-   1,
-   [
-    0,
-    0,
-    27,
-    30
-   ],
-   [
-    28,
-    31,
-    "png",
-    true
-   ]
-  ],
-  [
-   "white-seal-pillow",
-   31,
-   30,
-   1,
-   [
-    0,
-    0,
-    30,
-    29
-   ],
-   [
-    31,
-    30,
     "png",
     true
    ]
   ]
  ],
- "byMeowdb": 4,
+ "byMeowdb": 1,
  "ok": true,
- "total": 493
+ "total": 494
 }

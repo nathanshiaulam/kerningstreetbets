@@ -1,7 +1,7 @@
 {
- "ranAt": "2026-12-19T15:36:54.398Z",
+ "ranAt": "2026-12-20T15:50:36.597Z",
  "added": 1,
- "skipped": 493,
+ "skipped": 494,
  "failed": [
   [
    "founders-mystery-fashion-crate",
@@ -45,23 +45,23 @@
   ]
  ],
  "sizes": {
-  "32x32": 1
+  "27x28": 1
  },
  "samples": [
   [
-   "ribbon",
-   32,
-   32,
+   "green-striped-trainer",
+   27,
+   28,
    1,
    [
     0,
     0,
-    31,
-    31
+    26,
+    27
    ],
    [
-    32,
-    32,
+    27,
+    28,
     "png",
     true
    ]
@@ -69,5 +69,5 @@
  ],
  "byMeowdb": 1,
  "ok": true,
- "total": 494
+ "total": 495
 }

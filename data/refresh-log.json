@@ -1,49 +1,49 @@
 {
- "ranAt": "2026-12-21T10:45:04.036Z",
+ "ranAt": "2026-12-21T21:07:31.933Z",
  "ok": true,
  "status": 200,
- "updatedAt": "2026-12-15T18:00:52+00:00",
- "total": 1816,
+ "updatedAt": "2026-12-21T11:30:52+00:00",
+ "total": 1875,
  "categories": {
-  "Etc": 218,
-  "Use": 73,
-  "Scrolls": 180,
-  "Equips": 728,
+  "Etc": 221,
+  "Use": 75,
+  "Scrolls": 181,
+  "Equips": 729,
   "Stars": 9,
   "Weapons": 167,
-  "Cash Shop": 441
+  "Cash Shop": 493
  },
  "sample": [
   {
    "n": "Angel Halo",
    "s": "angel-halo",
    "k": "Cash Shop",
-   "p": 3300000,
-   "p25": 3300000,
-   "p75": 3337499.25,
+   "p": 3859449,
+   "p25": 3762499.75,
+   "p75": 3899999.75,
    "lo": 4999,
    "hi": 4500000,
-   "sold": 1918,
+   "sold": 1771,
    "asks": 929,
-   "ask": 3799999,
-   "sellers": 62,
-   "st": 0.674,
-   "last": "2026-12-15T15:25:49Z",
+   "ask": 4000000,
+   "sellers": 71,
+   "st": 0.656,
+   "last": "2026-12-21T11:05:20Z",
    "h": [
     [
-     "2026-12-13",
-     3449999,
+     "2026-12-19",
+     3899999,
+     5
+    ],
+    [
+     "2026-12-20",
+     3750000,
      3
     ],
     [
-     "2026-12-14",
-     3349999,
-     5
-    ],
-    [
-     "2026-12-15",
-     3300000,
-     5
+     "2026-12-21",
+     3749999,
+     1
     ]
    ]
   },
@@ -51,40 +51,40 @@
    "n": "Tania Cloak",
    "s": "tania-cloak",
    "k": "Cash Shop",
-   "p": 899999,
-   "p25": 890000,
-   "p75": 900000,
-   "lo": 46900,
+   "p": 780000,
+   "p25": 750000,
+   "p75": 799999,
+   "lo": 44444,
    "hi": 1111111,
-   "sold": 1253,
+   "sold": 1309,
    "asks": 0,
-   "ask": 999999,
-   "sellers": 151,
+   "ask": 888888,
+   "sellers": 107,
    "st": 1,
-   "last": "2026-12-15T16:39:12Z",
+   "last": "2026-12-21T11:27:18Z",
    "h": [
     [
-     "2026-12-13",
-     950000,
+     "2026-12-19",
+     800000,
      10
     ],
     [
-     "2026-12-14",
-     929999,
-     9
+     "2026-12-20",
+     799499.5,
+     8
     ],
     [
-     "2026-12-15",
-     899999,
-     15
+     "2026-12-21",
+     780000,
+     5
     ]
    ]
   }
  ],
  "added": 0,
- "matched": 627,
- "changed": 0,
- "kept": 611,
+ "matched": 680,
+ "changed": 1,
+ "kept": 664,
  "unmatched": [
   "Buddy Overall Jeans (Blue or Red)",
   "Gloves Magic Attack Scroll: Chaos",
@@ -97,7 +97,6 @@
   "Overall Armor LUK Scroll: Chaos",
   "Overall Armor STR Scroll: Chaos",
   "Penguin",
-  "Spear Attack Scroll: Chaos",
   "Staff Magic Attack Scroll: Chaos",
   "Turkey",
   "Two-handed Sword Attack Scroll: Chaos",
@@ -113,44 +112,16 @@
   "Two-handed Axe Attack Scroll: Chaos",
   "Ilbi Throwing Stars",
   "Megaphone (Alt 2)",
-  "Holiday Mystery Fashion Crate",
   "Snowman",
-  "Black Santa Boots",
-  "Brown Bubble Jeans",
-  "Christmas Cape",
-  "Christmas Casual Outfit",
-  "Christmas Padded Jacket",
-  "Fluffy Slippers",
   "Heart",
-  "Maplemas Light Hairband",
-  "Mrs. Claus Costume",
-  "Neon Amulet",
-  "Orange Snowflake Sweater",
-  "Plaid Roll-Up Jeans",
-  "Preppy Red and White",
-  "Raccoon Earmuffs",
-  "Red and Black Warm-ups",
-  "Red Checkered Pants",
-  "Red Double Coat",
-  "Red Festive Gumball",
-  "Red Plaid Duffle Coat",
-  "Red Santa Boots",
-  "Red Sweater",
-  "Reindeer Hat",
-  "Reindeer Suit",
-  "Rudi's Hat",
-  "Rudi's Outfit",
   "Rudolph",
-  "Rudolph Slippers",
-  "Rudolph Stick",
-  "Santa Beard",
-  "Santa Boy Boots",
-  "Santa Boy Hat"
+  "White Bandage (Alt)",
+  "Ribbon"
  ],
  "implausible": [
   [
    "Sky Blue Laced Cap",
-   133333,
+   135414,
    1999
   ]
  ]

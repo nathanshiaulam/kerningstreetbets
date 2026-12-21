@@ -1,7 +1,7 @@
 {
- "ranAt": "2026-12-20T15:50:36.597Z",
+ "ranAt": "2026-12-21T19:57:14.713Z",
  "added": 1,
- "skipped": 494,
+ "skipped": 495,
  "failed": [
   [
    "founders-mystery-fashion-crate",
@@ -36,38 +36,33 @@
    404
   ],
   [
-   "holiday-mystery-fashion-crate",
-   404
-  ],
-  [
    "snowman",
    404
   ]
  ],
  "sizes": {
-  "27x28": 1
+  "32x34": 1
  },
  "samples": [
   [
-   "green-striped-trainer",
-   27,
-   28,
+   "holiday-mystery-fashion-crate",
+   32,
+   34,
    1,
    [
     0,
     0,
-    26,
-    27
+    30,
+    33
    ],
    [
-    27,
-    28,
-    "png",
+    32,
+    34,
+    "webp",
     true
    ]
   ]
  ],
- "byMeowdb": 1,
  "ok": true,
- "total": 495
+ "total": 496
 }

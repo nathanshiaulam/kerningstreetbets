@@ -1,5 +1,5 @@
 {
- "ranAt": "2026-12-23T10:15:47.028Z",
+ "ranAt": "2026-12-23T19:03:59.770Z",
  "ok": true,
  "status": 200,
  "updatedAt": "2026-12-21T11:30:52+00:00",
@@ -119,13 +119,44 @@
   "Ribbon",
   "Red Raincoat",
   "Sprinkled Flowers",
-  "Chocolate"
+  "Chocolate",
+  "\"Black Tie Affair\" Dress Pants",
+  "\"Black Tie Affair\" Dress Shirt",
+  "All-Star Blue Jeans",
+  "Beanie Headphone",
+  "Blizzard Stick",
+  "Blue Skinny Jeans",
+  "Brown Puppy Ears",
+  "Celeste Blue Double Coat",
+  "Cold Sweat",
+  "Cotton Blanket",
+  "Custom Blue High Tops",
+  "Dark Seraphim",
+  "Fashionable Checkerwear",
+  "Fur Vest",
+  "Gold Angora Fur Dress",
+  "Gold Angora Gatsby",
+  "Green Knitted Gumball",
+  "Green Nymph Wing",
+  "Jester Mask",
+  "Knit Flower Hairband",
+  "Luxury Wristwatch",
+  "Mini-Mini Slime",
+  "Natural Galoshes",
+  "Navy Hoodie",
+  "Nordic Knitted Beanie",
+  "Pink Sunglasses"
  ],
  "implausible": [
   [
    "Sky Blue Laced Cap",
-   144000,
+   145999,
    1999
+  ],
+  [
+   "Red Hip-Hop Pants",
+   82000,
+   2222
   ]
  ]
 }

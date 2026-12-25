@@ -1,6 +1,6 @@
 {
- "ranAt": "2026-12-24T17:27:20.668Z",
- "added": 0,
+ "ranAt": "2026-12-25T17:24:10.540Z",
+ "added": 1,
  "skipped": 547,
  "failed": [
   [
@@ -44,8 +44,30 @@
    404
   ]
  ],
- "sizes": {},
- "samples": [],
+ "sizes": {
+  "30x29": 1
+ },
+ "samples": [
+  [
+   "puppy-ears",
+   30,
+   29,
+   1,
+   [
+    0,
+    0,
+    29,
+    28
+   ],
+   [
+    30,
+    29,
+    "png",
+    true
+   ]
+  ]
+ ],
+ "byMeowdb": 1,
  "ok": true,
- "total": 547
+ "total": 548
 }

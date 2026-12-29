@@ -1,49 +1,49 @@
 {
- "ranAt": "2026-12-28T22:34:59.383Z",
+ "ranAt": "2026-12-29T07:16:59.590Z",
  "ok": true,
  "status": 200,
- "updatedAt": "2026-12-21T11:30:52+00:00",
- "total": 1875,
+ "updatedAt": "2026-12-28T23:00:52+00:00",
+ "total": 1925,
  "categories": {
-  "Etc": 221,
+  "Etc": 222,
   "Use": 75,
   "Scrolls": 181,
   "Equips": 729,
   "Stars": 9,
   "Weapons": 167,
-  "Cash Shop": 493
+  "Cash Shop": 542
  },
  "sample": [
   {
    "n": "Angel Halo",
    "s": "angel-halo",
    "k": "Cash Shop",
-   "p": 3859449,
-   "p25": 3762499.75,
-   "p75": 3899999.75,
+   "p": 3699999,
+   "p25": 3650000,
+   "p75": 3700000,
    "lo": 4999,
    "hi": 4500000,
-   "sold": 1771,
+   "sold": 1820,
    "asks": 929,
-   "ask": 4000000,
-   "sellers": 71,
-   "st": 0.656,
-   "last": "2026-12-21T11:05:20Z",
+   "ask": 3900000,
+   "sellers": 62,
+   "st": 0.662,
+   "last": "2026-12-28T22:43:05Z",
    "h": [
     [
-     "2026-12-19",
-     3899999,
-     5
-    ],
-    [
-     "2026-12-20",
-     3750000,
-     3
-    ],
-    [
-     "2026-12-21",
-     3749999,
+     "2026-12-26",
+     3850000,
      1
+    ],
+    [
+     "2026-12-27",
+     3699999,
+     1
+    ],
+    [
+     "2026-12-28",
+     3699999,
+     5
     ]
    ]
   },
@@ -51,40 +51,40 @@
    "n": "Tania Cloak",
    "s": "tania-cloak",
    "k": "Cash Shop",
-   "p": 780000,
-   "p25": 750000,
-   "p75": 799999,
+   "p": 666000,
+   "p25": 640000,
+   "p75": 695000,
    "lo": 44444,
    "hi": 1111111,
-   "sold": 1309,
+   "sold": 1399,
    "asks": 0,
-   "ask": 888888,
-   "sellers": 107,
+   "ask": 749999,
+   "sellers": 76,
    "st": 1,
-   "last": "2026-12-21T11:27:18Z",
+   "last": "2026-12-28T20:54:18Z",
    "h": [
     [
-     "2026-12-19",
-     800000,
+     "2026-12-26",
+     629000,
+     11
+    ],
+    [
+     "2026-12-27",
+     644999,
      10
     ],
     [
-     "2026-12-20",
-     799499.5,
-     8
-    ],
-    [
-     "2026-12-21",
-     780000,
-     5
+     "2026-12-28",
+     666000,
+     15
     ]
    ]
   }
  ],
  "added": 0,
- "matched": 680,
- "changed": 0,
- "kept": 664,
+ "matched": 729,
+ "changed": 3,
+ "kept": 712,
  "unmatched": [
   "Buddy Overall Jeans (Blue or Red)",
   "Gloves Magic Attack Scroll: Chaos",
@@ -120,42 +120,17 @@
   "Red Raincoat",
   "Sprinkled Flowers",
   "Chocolate",
-  "\"Black Tie Affair\" Dress Pants",
-  "\"Black Tie Affair\" Dress Shirt",
-  "All-Star Blue Jeans",
-  "Beanie Headphone",
-  "Blizzard Stick",
-  "Blue Skinny Jeans",
-  "Brown Puppy Ears",
-  "Celeste Blue Double Coat",
-  "Cold Sweat",
-  "Cotton Blanket",
-  "Custom Blue High Tops",
-  "Dark Seraphim",
-  "Fashionable Checkerwear",
-  "Fur Vest",
-  "Gold Angora Fur Dress",
-  "Gold Angora Gatsby",
-  "Green Knitted Gumball",
-  "Green Nymph Wing",
-  "Jester Mask",
-  "Knit Flower Hairband",
-  "Luxury Wristwatch",
-  "Mini-Mini Slime",
-  "Natural Galoshes",
-  "Navy Hoodie",
-  "Nordic Knitted Beanie",
-  "Pink Sunglasses"
+  "Puppy Ears"
  ],
  "implausible": [
   [
    "Sky Blue Laced Cap",
-   155499,
+   153999,
    1999
   ],
   [
    "Red Hip-Hop Pants",
-   76999,
+   77000,
    2222
   ]
  ]

@@ -1,0 +1,51 @@
+# Mystery Fashion Crate, Dec 23 08:00 UTC to Jan 6 07:59 UTC. Name | slot | rate (the rates add up to 100%).
+Seraphim Suit | Overall | 2%
+Seraphim Dress | Overall | 2%
+Seraphim Cape | Cape | 1%
+Gold Angora Gatsby | Hat | 2%
+Gold Angora Fur Dress | Overall | 2%
+Silver Angora Gatsby | Hat | 2%
+Silver Angora Fur Dress | Overall | 2%
+Snow Flake Hat | Hat | 2%
+Snowflake Knit | Overall | 2%
+Tiger-Print Cap | Hat | 2.5%
+Tiger-Print Scarf & Top | Top | 2.5%
+Tiger-Print Leggings | Bottom | 2.5%
+"Black Tie Affair" Dress Shirt | Top | 2.5%
+"Black Tie Affair" Dress Pants | Bottom | 2.5%
+Brown Puppy Ears | Hat | 1.5%
+Puppy Slippers | Shoes | 2%
+Puffram Hat | Hat | 2%
+Puffram Onesie | Overall | 2%
+Puffram Shoes | Shoes | 2%
+Puffram Gloves | Gloves | 2%
+Silver Chain Hat | Hat | 2%
+Nordic Knitted Beanie | Hat | 2.5%
+Green Knitted Gumball | Hat | 2.5%
+Snow Bear Beanie | Hat | 2.5%
+Knit Flower Hairband | Hat | 1.5%
+Beanie Headphone | Hat | 2.5%
+Pink Sunglasses | Eye accessory | 1%
+Cold Sweat | Face accessory | 1%
+Jester Mask | Face accessory | 1%
+Red Layered Hooded Shirt | Top | 2%
+Celeste Blue Double Coat | Top | 2.5%
+Navy Hoodie | Top | 2.5%
+Fur Vest | Top | 2.5%
+Pointed Double Coat | Top | 2.5%
+White Fur Overcoat | Overall | 2%
+Fashionable Checkerwear | Overall | 2.5%
+Rabbit Fur Dress | Overall | 2%
+All-Star Blue Jeans | Bottom | 2.5%
+Blue Skinny Jeans | Bottom | 2.5%
+Vintage Black Jeans | Bottom | 2.5%
+Red Hip-Hop Pants | Bottom | 2.5%
+Natural Galoshes | Shoes | 3%
+Custom Blue High Tops | Shoes | 2.5%
+White Boots | Shoes | 2.5%
+Luxury Wristwatch | Gloves | 1%
+Mini-Mini Slime | Cape | 1%
+Cotton Blanket | Cape | 1%
+Green Nymph Wing | Cape | 1%
+Dark Seraphim | Any weapon | 1%
+Blizzard Stick | Any weapon | 1%
